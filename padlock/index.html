@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>南京錠と箱 〜ひみつの手紙を届けよう〜</title>
+  <meta name="claude:search" content="南京錠と鍵、手紙、ハンコをドラッグして、途中でのぞき見する郵便屋に読まれないように箱で手紙を届けるパズルゲーム。共通鍵暗号、鍵配送問題、公開鍵暗号、電子証明書と中間者攻撃、デジタル署名のしくみを数式なしで体験できる全7ステージ。木の箱と色つきの南京錠のイラスト、暗号学習の教材。">
+  <meta name="description" content="南京錠と箱を動かして、ひみつの手紙を届けるパズル。共通鍵暗号、鍵配送問題、公開鍵暗号、電子証明書、デジタル署名のしくみを数式なしで体験できます。">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section id="select" class="screen active">
+    <header class="title-band">
+      <div class="title-art" id="title-art"></div>
+      <div>
+        <h1>南京錠と箱 <small>〜ひみつの手紙を届けよう〜</small></h1>
+        <p class="lead">郵便屋のイブは、鍵のかかっていない箱を必ずのぞき見する。<br>南京錠と鍵をうまく使って、アリスの手紙をボブへ届けよう。数式なしで暗号のしくみが分かるパズルです。</p>
+      </div>
+    </header>
+    <div class="cards" id="cards"></div>
+    <footer class="select-foot">
+      <a class="btn ghost small" href="https://re5kn.github.io/ango/">🏤 ヒミツ郵便局（プログラミングで暗号）へ</a>
+      <button id="btn-reset-save" class="btn ghost small">記録を消す</button>
+    </footer>
+  </section>
+
+  <section id="game" class="screen">
+    <header class="game-head">
+      <button id="btn-back" class="btn small">← ステージ選択</button>
+      <div class="lvl-title"><span id="lvl-num"></span><b id="lvl-name"></b><span id="lvl-concept" class="concept"></span></div>
+      <div class="trips" id="trips"></div>
+      <button id="btn-intro" class="btn small">📜 説明</button>
+      <button id="btn-hint" class="btn small">💡 ヒント</button>
+    </header>
+
+    <div class="world">
+      <div class="house" id="house-A">
+        <div class="house-head"><span class="face">👩</span><b>アリスの家</b></div>
+        <div class="boards"></div>
+        <div class="inv"></div>
+        <div class="box-slot"></div>
+      </div>
+      <div class="road" id="road">
+        <div class="eve"><span class="face">🕵️‍♀️</span><b>郵便屋イブ</b></div>
+        <div class="eve-say" id="eve-say">「どんな手紙が来るのかしら」</div>
+        <div class="eve-keys" id="eve-keys"></div>
+        <div class="lane" id="lane"></div>
+      </div>
+      <div class="house" id="house-B">
+        <div class="house-head"><span class="face">👦</span><b>ボブの家</b></div>
+        <div class="boards"></div>
+        <div class="inv"></div>
+        <div class="box-slot"></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="info" id="info"></div>
+      <div class="btns">
+        <button id="btn-send" class="btn primary">📮 箱を送る</button>
+        <button id="btn-undo" class="btn">↩ 1手もどす</button>
+        <button id="btn-reset" class="btn">🔄 最初から</button>
+      </div>
+    </div>
+    <ul class="log" id="log"></ul>
+  </section>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-btns" id="modal-btns"></div>
+    </div>
+  </div>
+  <div class="ghost-drag" id="ghost" hidden></div>
+
+  <script src="js/art.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
