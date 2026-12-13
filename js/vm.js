@@ -4,6 +4,7 @@
     INBOX:    { name: 'うけとる',     cat: 'io',    arg: null,    help: '受付ベルトから先頭の1つを取って手に持つ。受付が空なら仕事おわり。' },
     OUTBOX:   { name: 'おくる',       cat: 'io',    arg: null,    help: '手に持っているものを発送ベルトへ送る。手は空になる。' },
     COPYFROM: { name: 'ひろう',       cat: 'mem',   arg: 'tile',  help: '床タイルの値をコピーして手に持つ（タイルの値は残る）。' },
+    COPYFROMI:{ name: 'ひろう＠',     cat: 'mem',   arg: 'tile',  help: 'タイルの値を「タイルの番号」とみなし、その番号のタイルの値をコピーして手に持つ（文字なら A=0番, B=1番…）。' },
     COPYTO:   { name: 'おく',         cat: 'mem',   arg: 'tile',  help: '手に持っている値をタイルにコピーする（手の値も残る）。' },
     ADD:      { name: 'たす',         cat: 'math',  arg: 'tile',  help: '手の値 ＋ タイルの値。文字モードではZの次はAにもどる。' },
     SUB:      { name: 'ひく',         cat: 'math',  arg: 'tile',  help: '手の値 − タイルの値。文字モードではAの前はZにもどる。' },
@@ -20,14 +21,16 @@
 
   const mod = (a, n) => ((a % n) + n) % n;
 
-  function createState(level, inbox) {
+  // tiles を渡すと床タイルの初期値を差しかえる（確認テストで鍵を変えるため）
+  function createState(level, inbox, tiles) {
+    const init = tiles || level.tiles.map((t) => (t.v === undefined ? null : t.v));
     return {
       pc: 0,
       hand: null,
-      tiles: level.tiles.map((t) => (t.v === undefined ? null : t.v)),
+      tiles: init.slice(),
       inbox: inbox.slice(),
       outbox: [],
-      expected: level.solve(inbox),
+      expected: level.solve(inbox, init),
       steps: 0,
       status: 'run', // run | win | error
       message: '',
@@ -123,6 +126,16 @@
         st.pc++;
         return { kind: 'tile', line, tile: ins.arg, value: st.hand, action: 'pick' };
       }
+      case 'COPYFROMI': {
+        if (!needTile() || !needTileVal()) return { kind: 'error', line, message: st.message };
+        const j = st.tiles[ins.arg];
+        if (j < 0 || j >= st.tiles.length || st.tiles[j] === null) {
+          return Object.assign(fail(st, `${ln}行目「${meta.name}」：${j}番タイルは${j < 0 || j >= st.tiles.length ? 'ありません' : '空っぽです'}。`), { line });
+        }
+        st.hand = st.tiles[j];
+        st.pc++;
+        return { kind: 'tile', line, tile: j, value: st.hand, action: 'pick' };
+      }
       case 'COPYTO': {
         if (!needTile() || !needHand()) return { kind: 'error', line, message: st.message };
         st.tiles[ins.arg] = st.hand;
@@ -180,13 +193,19 @@
   }
 
   // アニメーションなしで最後まで実行
-  function runFast(level, program, inbox, fmt) {
-    const st = createState(level, inbox);
+  function runFast(level, program, inbox, fmt, tiles) {
+    const st = createState(level, inbox, tiles);
     while (st.status === 'run') step(st, program, fmt);
     return st;
   }
 
   const programSize = (program) => program.filter((p) => p.op !== 'LABEL').length;
 
-  window.CRYPTO_VM = { OPS, createState, step, runFast, programSize };
+  // level.gen() は「受付の荷物の配列」か「{ inbox, tiles }」を返す
+  function genCase(level) {
+    const g = level.gen();
+    return Array.isArray(g) ? { inbox: g, tiles: null } : g;
+  }
+
+  window.CRYPTO_VM = { OPS, createState, step, runFast, programSize, genCase };
 })();

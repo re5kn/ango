@@ -1,7 +1,7 @@
 // 画面・エディタ・アニメーション
 (function () {
   const LEVELS = window.CRYPTO_LEVELS;
-  const { OPS, createState, step, runFast, programSize } = window.CRYPTO_VM;
+  const { OPS, createState, step, runFast, programSize, genCase } = window.CRYPTO_VM;
   const ART = window.CRYPTO_ART;
   const $ = (s) => document.querySelector(s);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -30,7 +30,14 @@
   const ROOM_W = 760;
   const slotY = (i) => 111 + 58 * i;
   const IDLE = { x: 318, y: 96 };
+  const MANY = 6; // これより多いタイルは小さく並べる
   function tileCenter(i, n) {
+    if (n > MANY) {
+      const cols = 7;
+      const row = Math.floor(i / cols);
+      const col = i % cols;
+      return { x: 380 + (col - (cols - 1) / 2) * 74, y: 168 + row * 104 };
+    }
     const row = i < 3 ? 0 : 1;
     const inRow = row === 0 ? Math.min(n, 3) : n - 3;
     const col = row === 0 ? i : i - 3;
@@ -38,7 +45,7 @@
   }
   const posInbox = () => ({ x: 102, y: slotY(0) - 40 });
   const posOutbox = (i) => ({ x: ROOM_W - 14 - 90 - 64, y: slotY(Math.min(i, 7)) - 40 });
-  const posTile = (i, n) => { const c = tileCenter(i, n); return { x: c.x - 32, y: c.y - 42 - 82 }; };
+  const posTile = (i, n) => { const c = tileCenter(i, n); return { x: c.x - 32, y: c.y - (n > MANY ? 30 : 42) - 82 }; };
 
   // ───── 状態 ─────
   let level = null;
@@ -53,10 +60,11 @@
 
   // ───── ステージ選択画面 ─────
   const CHAPTERS = {
-    1: { name: '第1章　共通鍵暗号', desc: '送る人と受け取る人が「同じ鍵」を使う暗号。シーザー暗号からXOR、ワンタイムパッドまで。' },
-    2: { name: '第2章　公開鍵暗号', desc: '「公開鍵」と「秘密鍵」の2つを使う暗号。RSA・デジタル署名・鍵交換をミニサイズの数で体験。' },
+    1: { name: '第1章　共通鍵暗号', desc: '送る人と受け取る人が「同じ鍵」を使う暗号。シーザー暗号・転置・換字・アフィン暗号から、XOR、ワンタイムパッド、ストリーム暗号、CBCモードまで。' },
+    2: { name: '第2章　公開鍵暗号', desc: '「公開鍵」と「秘密鍵」の2つを使う暗号。べき乗のあまり、RSA、ハッシュ関数、デジタル署名、鍵交換をミニサイズの数で体験。' },
   };
-  const isUnlocked = (i) => save.unlockAll || i === 0 || !!save.cleared[LEVELS[i - 1].id];
+  // 前のステージをクリア済み、またはそれより先のどれかをクリア済みなら開く（ステージ追加前の記録も生かす）
+  const isUnlocked = (i) => save.unlockAll || i === 0 || LEVELS.slice(i - 1).some((lv) => save.cleared[lv.id]);
 
   function renderSelect() {
     $('#title-art').innerHTML = ART.worker();
@@ -166,10 +174,11 @@
     level.tiles.forEach((t, i) => {
       const c = tileCenter(i, level.tiles.length);
       const d = document.createElement('div');
-      d.className = 'tile';
+      const small = level.tiles.length > MANY;
+      d.className = 'tile' + (small ? ' small' : '');
       d.id = 'tile-' + i;
-      d.style.left = c.x - 42 + 'px';
-      d.style.top = c.y - 42 + 'px';
+      d.style.left = c.x - (small ? 30 : 42) + 'px';
+      d.style.top = c.y - (small ? 30 : 42) + 'px';
       d.innerHTML = `<span class="tnum">${i}</span><div class="tval"></div><span class="tname">${esc(t.name || '')}</span>`;
       box.appendChild(d);
     });
@@ -336,14 +345,18 @@
   function onVisibleWin() {
     const fmt = fmtFor(level.mode);
     for (let t = 0; t < 12; t++) {
-      const inbox = level.gen();
-      const r = runFast(level, program, inbox, fmt);
+      const { inbox, tiles } = genCase(level);
+      const r = runFast(level, program, inbox, fmt, tiles);
+      const tileNote = tiles
+        ? `<div class="result-row"><div>床タイル：<b>${tiles.map((v, i) => `${i}番=${v === null ? '空' : fmt(v)}`).join('、')}</b></div></div>`
+        : '';
       if (r.status !== 'win') {
         setStatus('別の荷物では失敗…', 'err');
         openModal(`
           <h2>おしい！ 別の荷物ではうまくいきません</h2>
           <p>この受付の荷物ではうまくいきましたが、ほかの荷物でもためしたところ失敗しました。どんな荷物でも動くプログラムにしよう。</p>
           <div class="result-row"><div>ためした荷物：<b>${inbox.map(fmt).join(' ')}</b></div></div>
+          ${tileNote}
           <div class="result-row"><div>正しい発送：<b>${r.expected.map(fmt).join(' ')}</b></div></div>
           <p>⚠ ${esc(r.message)}</p>
           <div class="btns"><button class="btn primary" data-close>プログラムを直す</button></div>`,
