@@ -230,7 +230,7 @@
       inbox: [4, 9, 14, 20].map((m) => powmod(m, 3, 33)),
       solve: (inb) => inb.map((c) => powmod(c, 7, 33)),
       gen: () => Array.from({ length: rint(2, 5) }, () => powmod(rint(2, 32), 3, 33)),
-      goal: { size: 15, steps: 210 },
+      goal: { size: 14, steps: 210 },
       speaker: 'bob',
       intro: `
         <p>暗号文がとどいた！ 復号には、ぼくしか知らない<b>秘密鍵 d=7</b> を使う。</p>
