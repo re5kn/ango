@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ヒミツ郵便局 〜暗号のおしごと〜</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ステージ選択 -->
+  <section id="select" class="screen active">
+    <header class="title-band">
+      <div class="title-art" id="title-art"></div>
+      <div>
+        <h1>ヒミツ郵便局 <small>〜暗号のおしごと〜</small></h1>
+        <p class="lead">命令ブロックを並べて局員「コロ」を動かし、手紙を暗号にして届けよう。<br>共通鍵暗号から公開鍵暗号まで、手を動かしながら学べるパズルゲームです。</p>
+      </div>
+    </header>
+    <div id="chapters"></div>
+    <footer class="select-foot">
+      <button id="btn-notes" class="btn">📒 暗号ノート</button>
+      <button id="btn-help-top" class="btn">❓ 命令の説明</button>
+      <label class="unlock"><input type="checkbox" id="chk-unlock"> すべてのステージを開く</label>
+      <button id="btn-reset-save" class="btn ghost small">記録を消す</button>
+    </footer>
+  </section>
+
+  <!-- ゲーム画面 -->
+  <section id="game" class="screen">
+    <header class="game-head">
+      <button id="btn-back" class="btn small">← ステージ選択</button>
+      <div class="lvl-title"><span id="lvl-chapter"></span><b id="lvl-name"></b></div>
+      <div class="lvl-goal" id="lvl-goal"></div>
+      <button id="btn-intro" class="btn small">📜 説明</button>
+      <button id="btn-help" class="btn small">❓ 命令</button>
+    </header>
+    <div class="game-body">
+      <div class="room-wrap" id="room-wrap">
+        <div class="room" id="room">
+          <div class="wall">
+            <div class="poster">ヒミツ<br>厳守</div>
+            <div class="clock"><i></i><i></i></div>
+            <div class="pipe"></div>
+            <div class="window" id="eve-window" title="だれかがのぞいている…"></div>
+          </div>
+          <div class="belt in"><span class="belt-label">受付</span><div class="belt-items" id="inbox"></div></div>
+          <div class="belt out"><span class="belt-label">発送</span><div class="belt-items" id="outbox"></div></div>
+          <div id="tiles"></div>
+          <div class="worker" id="worker">
+            <div class="hand" id="hand"></div>
+            <div class="bubble" id="bubble"></div>
+            <div class="worker-svg" id="worker-svg"></div>
+          </div>
+        </div>
+      </div>
+      <aside class="panel">
+        <div class="panel-sec">
+          <h3>命令ブロック <small>（ドラッグ or クリックで追加）</small></h3>
+          <div class="palette" id="palette"></div>
+        </div>
+        <div class="panel-sec grow">
+          <h3>プログラム <small id="prog-size"></small>
+            <button id="btn-clear" class="btn ghost tiny">全部消す</button></h3>
+          <ol class="program" id="program"></ol>
+        </div>
+      </aside>
+    </div>
+    <footer class="controls">
+      <button id="btn-reset" class="btn" title="最初にもどす">⏮ リセット</button>
+      <button id="btn-step" class="btn" title="1命令だけ進める">⏭ 1手</button>
+      <button id="btn-run" class="btn primary" title="実行">▶ 実行</button>
+      <label class="speed">速さ <input type="range" id="speed" min="1" max="5" value="3"></label>
+      <div class="status" id="status"></div>
+    </footer>
+  </section>
+
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal" id="modal"></div>
+  </div>
+
+  <script src="js/levels.js"></script>
+  <script src="js/vm.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
