@@ -92,7 +92,7 @@
     stage = STAGES[i];
     save.last = i;
     persist();
-    ed.load(save.graphs[stage.id] || defaultGraph(), stage);
+    ed.load(save.graphs[stage.id] ? E.migrate(save.graphs[stage.id]) : defaultGraph(), stage);
     renderPalette();
     $('#mb-title').textContent = `${i + 1}. ${stage.title}`;
     $('#lvl-name').textContent = `${i + 1}. ${stage.title}`;
@@ -355,10 +355,10 @@
         </ul>
         <h3>ルール</h3>
         <ul>
-          <li>実行の線がとぎれたら、そのノードを呼んだ「くりかえし」にもどります</li>
+          <li>実行の線がとぎれたら、そのノードを呼んだ「くりかえし」（While Loop・回数くりかえし）にもどります</li>
           <li>受付が空のときに「受付から取る」を実行すると仕事おわり。発送が全部正しければクリア</li>
           <li>クリアの前に、ランダムな受付でも確認テストをします</li>
-          <li>★は「クリア」「ノード数が目標以内」「手数が目標以内」の3つ。手数は実行ノード（取る・送る・セット・ブランチ・回数くりかえし）を実行した回数です</li>
+          <li>★は「クリア」「ノード数が目標以内」「手数が目標以内」の3つ。手数は実行ノード（取る・送る・セット・ブランチ・回数くりかえし）を実行した回数です。While Loop の条件チェックは数えません</li>
         </ul>
       </div>
       <div class="modal-foot"><button class="btn" data-close data-focus>閉じる</button></div>`);

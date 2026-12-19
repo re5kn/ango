@@ -4,11 +4,11 @@
 (function () {
   const SUB_KEY = 'QWERTYUIOPASDFGHJKLZXCVBNM';
 
-  const BASIC = ['take', 'send', 'loop'];
+  const BASIC = ['take', 'send', 'while', 'empty', 'not'];
   const VARS = ['get', 'set'];
   const ARITH = ['add', 'sub', 'mul', 'mod'];
   const LOOP = ['forloop'];
-  const IF = ['branch', 'eq', 'lt', 'gt', 'not', 'empty'];
+  const IF = ['branch', 'eq', 'lt', 'gt'];
 
   const c = (cls, t) => `<span class="chip ${cls}">${t}</span>`;
 
@@ -19,14 +19,15 @@
     deliver: {
       vars: [],
       nodes: [...BASIC],
-      goal: { nodes: 3, steps: 15 },
+      goal: { nodes: 5, steps: 14 },
       intro: `
         <p>ようこそ、<b>ヒミツ郵便局</b>の配線室へ！ わたしは局長のフクロウ。</p>
         <p>左の<b>受付</b>から文字がひとつずつ届く。それを右の<b>発送</b>へ順番に送ってほしい。</p>
         <p>ここでは<b>ノード</b>（箱）を線でつないでプログラムを作る。白い ▶ のピンどうしをつなぐ<b>実行線</b>が「やる順番」、色つきの ● ピンをつなぐ<b>データ線</b>が「値の流れ」だよ。</p>
         <ul>
-          <li>${c('flow', 'ずっとくりかえす')}：「くりかえす」の先を何度も実行</li>
-          <li>${c('post', '受付から取る')}：1つ取って「値」ピンから出す。受付が空なら仕事おわり</li>
+          <li>${c('flow', 'While Loop')}：赤い「条件」ピンが はい のあいだ、「くりかえす」の先を何度も実行</li>
+          <li>${c('post', '受付が空？')} → ${c('logic', 'NOT')}：「受付にまだ残っている」という条件になる</li>
+          <li>${c('post', '受付から取る')}：1つ取って「値」ピンから出す</li>
           <li>${c('post', '発送する')}：「値」ピンに来たものを発送</li>
         </ul>
         <p>ピンからドラッグして線を引き、別のピンで離すとつながる。何もないところで離すと、つなげるノードの一覧が出るよ。</p>`,
@@ -34,7 +35,7 @@
     caesar: {
       vars: [{ name: '鍵', v: 3 }],
       nodes: [...BASIC, ...VARS, 'add'],
-      goal: { nodes: 4, steps: 11 },
+      goal: { nodes: 6, steps: 10 },
       intro: `
         <p>こんにちは、アリスです。ボブに手紙を送りたいけど、イブに読まれたくないの。</p>
         <p>ボブとは前もって<b>鍵「3」</b>を決めてあるわ。各文字を<b>3つ後ろの文字</b>にずらして送って。A→D、B→E…そして Z の次は A にもどるの。</p>
@@ -47,7 +48,7 @@
     'caesar-dec': {
       vars: [{ name: '鍵', v: 3 }],
       nodes: [...BASIC, ...VARS, 'add', 'sub'],
-      goal: { nodes: 4, steps: 11 },
+      goal: { nodes: 6, steps: 10 },
       intro: `
         <p>ボブだよ。アリスから暗号文がとどいた！</p>
         <p>ぼくもアリスと<b>同じ鍵「3」</b>を持っている。各文字を<b>3つ前にもどして</b>、元の平文にしてほしい。</p>
@@ -56,7 +57,7 @@
     attack: {
       vars: [],
       nodes: [...BASIC, ...VARS, 'add', 'sub'],
-      goal: { nodes: 5, steps: 13 },
+      goal: { nodes: 7, steps: 12 },
       intro: `
         <p>ふっふっふ…盗み見のイブよ。今回はきみに<b>攻撃側</b>を手伝ってもらうわ。</p>
         <p>受付には<b>「平文の1文字」→「その暗号文の1文字」</b>のペアが順に届く。ペアごとに<b>鍵（ずらした数）</b>を求めて送って。</p>
@@ -66,7 +67,7 @@
     transpose: {
       vars: [],
       nodes: [...BASIC, ...VARS],
-      goal: { nodes: 5, steps: 13 },
+      goal: { nodes: 7, steps: 12 },
       intro: `
         <p>文字をずらすんじゃなくて、<b>文字の順番を入れかえる</b>暗号もあるの。</p>
         <p>文字を<b>2つずつ組にして、順番を逆に</b>して送ってね。SE CR ET → <b>ES RC TE</b></p>
@@ -76,7 +77,7 @@
       vars: [],
       list: { name: '換字表', values: [...SUB_KEY].map((ch) => ch.charCodeAt(0) - 65) },
       nodes: [...BASIC, ...VARS, 'list'],
-      goal: { nodes: 4, steps: 11 },
+      goal: { nodes: 6, steps: 10 },
       intro: `
         <p>シーザー暗号は鍵が26通りしかなくて破られちゃった。じゃあ<b>文字ごとにバラバラの置きかえ表</b>を使ったら？</p>
         <p>右下の<b>換字表</b>が鍵よ。A(0番)→Q、B(1番)→W、C(2番)→E…</p>
@@ -85,7 +86,7 @@
     affine: {
       vars: [{ name: 'a', v: 5 }, { name: 'b', v: 8 }],
       nodes: [...BASIC, ...VARS, ...ARITH],
-      goal: { nodes: 6, steps: 11 },
+      goal: { nodes: 8, steps: 10 },
       intro: `
         <p>ずらすだけでなく<b>かけ算</b>も使う暗号だ。文字は数で届く（A=0, B=1, … Z=25）。</p>
         <p>それぞれの数 x を <b>(5x + 8) を 26 で割ったあまり</b>にして送ろう。H(7) → 43 → <b>17</b></p>
@@ -97,7 +98,7 @@
     'affine-dec': {
       vars: [],
       nodes: [...BASIC, ...VARS, ...ARITH],
-      goal: { nodes: 6, steps: 11 },
+      goal: { nodes: 8, steps: 10 },
       intro: `
         <p>(5x + 8) mod 26 で暗号化された数がとどいた。元の x にもどそう。</p>
         <p>「8 を引く」かわりに <b>18 を足す</b>（26でひとまわりするから同じこと）。「5 で割る」かわりに <b>21 をかける</b>。5×21 = 105 = 4×26 + <b>1</b> だから、26の世界では 21 が 5 の<b>逆数</b>なんだ。</p>
@@ -106,7 +107,7 @@
     vigenere: {
       vars: [{ name: '鍵1', v: 10 }, { name: '鍵2', v: 24 }],
       nodes: [...BASIC, ...VARS, 'add', 'sub'],
-      goal: { nodes: 7, steps: 13 },
+      goal: { nodes: 9, steps: 12 },
       intro: `
         <p>シーザー暗号はかんたんに破られちゃった…。今度は<b>鍵を2つ</b>使うわ。</p>
         <p>鍵は「<b>KY</b>」。1文字目は K（10）ずらし、2文字目は Y（24）ずらし、3文字目はまた K…と<b>交互に</b>使ってね。</p>
@@ -115,7 +116,7 @@
     xor: {
       vars: [{ name: '鍵', v: 10 }],
       nodes: [...BASIC, ...VARS, 'xor'],
-      goal: { nodes: 6, steps: 13 },
+      goal: { nodes: 8, steps: 12 },
       intro: `
         <p>コンピュータの中では、文字も<b>0と1のならび（ビット）</b>だ。そこで使われるのが <b>XOR（排他的論理和）</b>。</p>
         <p>ビットごとに「<b>同じなら0、ちがえば1</b>」。例：0110 XOR 1010 ＝ 1100</p>
@@ -125,7 +126,7 @@
     otp: {
       vars: [],
       nodes: [...BASIC, ...VARS, 'xor'],
-      goal: { nodes: 5, steps: 13 },
+      goal: { nodes: 7, steps: 12 },
       intro: `
         <p>一番安全な暗号を使いたいの。<b>メッセージと同じ長さのランダムな鍵</b>を、<b>1回だけ</b>使う方法よ。</p>
         <p>受付には「<b>平文の数</b>」→「<b>その数専用の鍵</b>」のペアが届く。ペアごとに XOR して暗号文を送ってね。</p>`,
@@ -133,7 +134,7 @@
     stream: {
       vars: [{ name: 'x', v: 1 }],
       nodes: [...BASIC, ...VARS, ...ARITH],
-      goal: { nodes: 10, steps: 16 },
+      goal: { nodes: 12, steps: 15 },
       intro: `
         <p>ワンタイムパッドは鍵が長すぎて届けるのが大変だった。そこで、<b>短い「種」から鍵を次々に作る</b>の！</p>
         <p>1文字ごとに、まず鍵を <b>x ← (5x + 3) mod 26</b> で新しくして、その x を足して <b>(手紙 + x) mod 26</b> を送ってね。種（最初の x）は 1。</p>
@@ -143,7 +144,7 @@
     cbc: {
       vars: [{ name: '鍵', v: 3 }, { name: '前の暗号文', v: 0 }],
       nodes: [...BASIC, ...VARS, 'add', 'sub'],
-      goal: { nodes: 7, steps: 16 },
+      goal: { nodes: 9, steps: 15 },
       intro: `
         <p>シーザー暗号だと HELLO の「LL」が同じ文字になって、ヒントを与えてしまう。</p>
         <p>そこで<b>1つ前の暗号文</b>も足しこむ。暗号文 = <b>手紙 + 前の暗号文 + 鍵</b>。最初の「前の暗号文」は A（初期化ベクトル）。</p>
@@ -152,7 +153,7 @@
     'cbc-dec': {
       vars: [{ name: '鍵', v: 3 }, { name: '前の暗号文', v: 0 }],
       nodes: [...BASIC, ...VARS, 'add', 'sub'],
-      goal: { nodes: 7, steps: 16 },
+      goal: { nodes: 9, steps: 15 },
       intro: `
         <p>CBCモードの暗号文がとどいた。平文 = <b>暗号文 − 前の暗号文 − 鍵</b> だね。</p>
         <p>気をつけるのは、${c('var', '前の暗号文')} に入れるのは<b>平文ではなく、受け取った暗号文</b>だということ。実行線の順番がだいじだよ。</p>`,
@@ -160,7 +161,7 @@
     'rsa-enc': {
       vars: [{ name: 'n', v: 33 }],
       nodes: [...BASIC, ...VARS, ...ARITH],
-      goal: { nodes: 6, steps: 9 },
+      goal: { nodes: 8, steps: 8 },
       intro: `
         <p>鍵配送問題を解決するアイデアがある！ 鍵を<b>2つに分ける</b>んだ。</p>
         <p>ぼくは<b>公開鍵 (e=3, n=33)</b> をみんなに公開する。だれでもこれで暗号化できるけど、<b>もどせるのはぼくの秘密鍵だけ</b>。</p>
@@ -169,7 +170,7 @@
     modpow: {
       vars: [{ name: '結果' }],
       nodes: [...BASIC, ...VARS, ...ARITH, ...LOOP],
-      goal: { nodes: 10, steps: 35 },
+      goal: { nodes: 12, steps: 34 },
       intro: `
         <p>公開鍵暗号の計算の中心は「<b>べき乗のあまり</b>」だ。ここで練習しておこう。</p>
         <p>受付には「<b>底</b>」→「<b>指数</b>」のペアが届く。<b>底を指数の回数だけかけて 33 で割ったあまり</b>を送ろう。</p>
@@ -179,7 +180,7 @@
     'rsa-dec': {
       vars: [{ name: 'n', tile: 0 }, { name: '秘密鍵d', tile: 1 }, { name: '結果' }],
       nodes: [...BASIC, ...VARS, ...ARITH, ...LOOP, ...IF],
-      goal: { nodes: 11, steps: 45 },
+      goal: { nodes: 13, steps: 44 },
       intro: `
         <p>暗号文がとどいた！ 復号には、ぼくしか知らない<b>秘密鍵 d=7</b> を使う。</p>
         <p>暗号文 c を <b>7回かけて 33 で割ったあまり</b>（c⁷ mod 33）が元のメッセージだ。</p>
@@ -189,7 +190,7 @@
     hash: {
       vars: [{ name: 'h', v: 0 }],
       nodes: [...BASIC, ...VARS, ...ARITH, ...LOOP, ...IF],
-      goal: { nodes: 11, steps: 34 },
+      goal: { nodes: 13, steps: 33 },
       intro: `
         <p>手紙が途中で書きかえられていないか確かめたい。そこで手紙全体から<b>短い「指紋」</b>を計算するんだ。</p>
         <p>受付には数の列が届き、<b>0 が手紙の終わり</b>の印。h = 0 から始めて、数 x が来るたびに <b>h ← (h × 31 + x) mod 101</b>。0 が来たら h を送って、次の手紙はまた h = 0 から。</p>
@@ -199,7 +200,7 @@
     sign: {
       vars: [],
       nodes: [...BASIC, ...VARS, ...ARITH, ...LOOP, ...IF],
-      goal: { nodes: 9, steps: 15 },
+      goal: { nodes: 11, steps: 14 },
       intro: `
         <p>「アリスから」と書かれた手紙がとどくけど、イブのニセモノもまざっている！</p>
         <p>本物のアリスは、メッセージ m に<b>アリスの秘密鍵で署名</b> s をつけている。<b>アリスの公開鍵 (e=3, n=33)</b> で s³ mod 33 を計算して、<b>m と同じになれば本物</b>だ。</p>
@@ -208,7 +209,7 @@
     dh: {
       vars: [{ name: 'p', tile: 0 }, { name: '秘密a', tile: 1 }, { name: '結果' }],
       nodes: [...BASIC, ...VARS, ...ARITH, ...LOOP, ...IF],
-      goal: { nodes: 11, steps: 41 },
+      goal: { nodes: 13, steps: 40 },
       intro: `
         <p>最後の仕事だ。公開鍵暗号の計算は重いので、実際には<b>共通鍵を安全に共有するため</b>に使い、本文は速い共通鍵暗号で送ることが多い。</p>
         <p>ここでは<b>ディフィー・ヘルマン鍵交換</b>をやってみよう。公開の数 g=5, p=23。きみ（アリス）の秘密の数は <b>a=6</b>。</p>

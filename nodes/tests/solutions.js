@@ -41,6 +41,12 @@ function G() {
       return id;
     },
     get(name) { return g.n('get', { var: name }); },
+    // 受付にまだ残っているあいだ回る While Loop
+    wl() {
+      const w = g.n('while'); const e = g.n('empty'); const no = g.n('not');
+      g.d(e, 'out', no, 'a').d(no, 'out', w, 'cond');
+      return w;
+    },
   };
   return g;
 }
@@ -49,70 +55,70 @@ const O = (id) => [id, 'out'];
 
 const SOL = {
   deliver() {
-    const g = G(); const L = g.n('loop'); const t = g.n('take'); const s = g.n('send');
+    const g = G(); const L = g.wl(); const t = g.n('take'); const s = g.n('send');
     g.x('s', 'then', L).x(L, 'body', t).x(t, 'then', s).d(t, 'value', s, 'value');
     return g;
   },
   caesar() {
-    const g = G(); const L = g.n('loop'); const t = g.n('take'); const s = g.n('send');
+    const g = G(); const L = g.wl(); const t = g.n('take'); const s = g.n('send');
     const a = g.op('add', V(t), 3);
     g.x('s', 'then', L).x(L, 'body', t).x(t, 'then', s).d(a, 'out', s, 'value');
     return g;
   },
   'caesar-dec'() {
-    const g = G(); const L = g.n('loop'); const t = g.n('take'); const s = g.n('send');
+    const g = G(); const L = g.wl(); const t = g.n('take'); const s = g.n('send');
     const a = g.op('sub', V(t), 3);
     g.x('s', 'then', L).x(L, 'body', t).x(t, 'then', s).d(a, 'out', s, 'value');
     return g;
   },
   attack() {
-    const g = G(); const L = g.n('loop'); const p = g.n('take'); const c = g.n('take'); const s = g.n('send');
+    const g = G(); const L = g.wl(); const p = g.n('take'); const c = g.n('take'); const s = g.n('send');
     const a = g.op('sub', V(c), V(p));
     g.x('s', 'then', L).x(L, 'body', p).x(p, 'then', c).x(c, 'then', s).d(a, 'out', s, 'value');
     return g;
   },
   transpose() {
-    const g = G(); const L = g.n('loop'); const a = g.n('take'); const b = g.n('take'); const s1 = g.n('send'); const s2 = g.n('send');
+    const g = G(); const L = g.wl(); const a = g.n('take'); const b = g.n('take'); const s1 = g.n('send'); const s2 = g.n('send');
     g.x('s', 'then', L).x(L, 'body', a).x(a, 'then', b).x(b, 'then', s1).x(s1, 'then', s2);
     g.d(b, 'value', s1, 'value').d(a, 'value', s2, 'value');
     return g;
   },
   substitution() {
-    const g = G(); const L = g.n('loop'); const t = g.n('take'); const s = g.n('send'); const l = g.n('list');
+    const g = G(); const L = g.wl(); const t = g.n('take'); const s = g.n('send'); const l = g.n('list');
     g.x('s', 'then', L).x(L, 'body', t).x(t, 'then', s).d(t, 'value', l, 'index').d(l, 'value', s, 'value');
     return g;
   },
   affine() {
-    const g = G(); const L = g.n('loop'); const t = g.n('take'); const s = g.n('send');
+    const g = G(); const L = g.wl(); const t = g.n('take'); const s = g.n('send');
     const m = g.op('mod', O(g.op('add', O(g.op('mul', V(t), 5)), 8)), 26);
     g.x('s', 'then', L).x(L, 'body', t).x(t, 'then', s).d(m, 'out', s, 'value');
     return g;
   },
   'affine-dec'() {
-    const g = G(); const L = g.n('loop'); const t = g.n('take'); const s = g.n('send');
+    const g = G(); const L = g.wl(); const t = g.n('take'); const s = g.n('send');
     const m = g.op('mod', O(g.op('mul', O(g.op('add', V(t), 18)), 21)), 26);
     g.x('s', 'then', L).x(L, 'body', t).x(t, 'then', s).d(m, 'out', s, 'value');
     return g;
   },
   vigenere() {
-    const g = G(); const L = g.n('loop'); const t1 = g.n('take'); const s1 = g.n('send'); const t2 = g.n('take'); const s2 = g.n('send');
+    const g = G(); const L = g.wl(); const t1 = g.n('take'); const s1 = g.n('send'); const t2 = g.n('take'); const s2 = g.n('send');
     g.x('s', 'then', L).x(L, 'body', t1).x(t1, 'then', s1).x(s1, 'then', t2).x(t2, 'then', s2);
     g.d(g.op('add', V(t1), 10), 'out', s1, 'value').d(g.op('add', V(t2), 24), 'out', s2, 'value');
     return g;
   },
   xor() {
-    const g = G(); const L = g.n('loop'); const t = g.n('take'); const s1 = g.n('send'); const s2 = g.n('send');
+    const g = G(); const L = g.wl(); const t = g.n('take'); const s1 = g.n('send'); const s2 = g.n('send');
     const x1 = g.op('xor', V(t), 10); const x2 = g.op('xor', O(x1), 10);
     g.x('s', 'then', L).x(L, 'body', t).x(t, 'then', s1).x(s1, 'then', s2).d(x1, 'out', s1, 'value').d(x2, 'out', s2, 'value');
     return g;
   },
   otp() {
-    const g = G(); const L = g.n('loop'); const a = g.n('take'); const b = g.n('take'); const s = g.n('send');
+    const g = G(); const L = g.wl(); const a = g.n('take'); const b = g.n('take'); const s = g.n('send');
     g.x('s', 'then', L).x(L, 'body', a).x(a, 'then', b).x(b, 'then', s).d(g.op('xor', V(a), V(b)), 'out', s, 'value');
     return g;
   },
   stream() {
-    const g = G(); const L = g.n('loop'); const t = g.n('take'); const set = g.n('set', { var: 'x' }); const s = g.n('send');
+    const g = G(); const L = g.wl(); const t = g.n('take'); const set = g.n('set', { var: 'x' }); const s = g.n('send');
     const x = g.get('x');
     g.d(g.op('mod', O(g.op('add', O(g.op('mul', V(x), 5)), 3)), 26), 'out', set, 'value');
     g.d(g.op('mod', O(g.op('add', V(t), V(set))), 26), 'out', s, 'value');
@@ -120,25 +126,25 @@ const SOL = {
     return g;
   },
   cbc() {
-    const g = G(); const L = g.n('loop'); const t = g.n('take'); const set = g.n('set', { var: '前の暗号文' }); const s = g.n('send');
+    const g = G(); const L = g.wl(); const t = g.n('take'); const set = g.n('set', { var: '前の暗号文' }); const s = g.n('send');
     g.d(g.op('add', O(g.op('add', V(t), V(g.get('前の暗号文')))), 3), 'out', set, 'value').d(set, 'value', s, 'value');
     g.x('s', 'then', L).x(L, 'body', t).x(t, 'then', set).x(set, 'then', s);
     return g;
   },
   'cbc-dec'() {
-    const g = G(); const L = g.n('loop'); const t = g.n('take'); const s = g.n('send'); const set = g.n('set', { var: '前の暗号文' });
+    const g = G(); const L = g.wl(); const t = g.n('take'); const s = g.n('send'); const set = g.n('set', { var: '前の暗号文' });
     g.d(g.op('sub', O(g.op('sub', V(t), V(g.get('前の暗号文')))), 3), 'out', s, 'value').d(t, 'value', set, 'value');
     g.x('s', 'then', L).x(L, 'body', t).x(t, 'then', s).x(s, 'then', set);
     return g;
   },
   'rsa-enc'() {
-    const g = G(); const L = g.n('loop'); const t = g.n('take'); const s = g.n('send');
+    const g = G(); const L = g.wl(); const t = g.n('take'); const s = g.n('send');
     g.d(g.op('mod', O(g.op('mul', O(g.op('mul', V(t), V(t))), V(t))), 33), 'out', s, 'value');
     g.x('s', 'then', L).x(L, 'body', t).x(t, 'then', s);
     return g;
   },
   modpow() {
-    const g = G(); const L = g.n('loop'); const b = g.n('take'); const e = g.n('take');
+    const g = G(); const L = g.wl(); const b = g.n('take'); const e = g.n('take');
     const init = g.n('set', { var: '結果', vals: { value: 1 } }); const f = g.n('forloop');
     const up = g.n('set', { var: '結果' }); const s = g.n('send'); const r = g.get('結果');
     g.d(e, 'value', f, 'count').d(g.op('mod', O(g.op('mul', V(r), V(b))), 33), 'out', up, 'value').d(r, 'value', s, 'value');
@@ -148,7 +154,7 @@ const SOL = {
   'rsa-dec'() { return powSol('秘密鍵d', 'n'); },
   dh() { return powSol('秘密a', 'p'); },
   hash() {
-    const g = G(); const L = g.n('loop'); const t = g.n('take'); const br = g.n('branch'); const s = g.n('send');
+    const g = G(); const L = g.wl(); const t = g.n('take'); const br = g.n('branch'); const s = g.n('send');
     const reset = g.n('set', { var: 'h', vals: { value: 0 } }); const up = g.n('set', { var: 'h' }); const h = g.get('h');
     g.d(g.op('eq', V(t), 0), 'out', br, 'cond').d(h, 'value', s, 'value');
     g.d(g.op('mod', O(g.op('add', O(g.op('mul', V(h), 31)), V(t))), 101), 'out', up, 'value');
@@ -156,7 +162,7 @@ const SOL = {
     return g;
   },
   sign() {
-    const g = G(); const L = g.n('loop'); const m = g.n('take'); const sg = g.n('take'); const br = g.n('branch'); const s = g.n('send');
+    const g = G(); const L = g.wl(); const m = g.n('take'); const sg = g.n('take'); const br = g.n('branch'); const s = g.n('send');
     const cube = g.op('mod', O(g.op('mul', O(g.op('mul', V(sg), V(sg))), V(sg))), 33);
     g.d(g.op('eq', O(cube), V(m)), 'out', br, 'cond').d(m, 'value', s, 'value');
     g.x('s', 'then', L).x(L, 'body', m).x(m, 'then', sg).x(sg, 'then', br).x(br, 'yes', s);
@@ -164,7 +170,7 @@ const SOL = {
   },
 };
 function powSol(expVar, modVar) {
-  const g = G(); const L = g.n('loop'); const t = g.n('take');
+  const g = G(); const L = g.wl(); const t = g.n('take');
   const init = g.n('set', { var: '結果', vals: { value: 1 } }); const f = g.n('forloop');
   const up = g.n('set', { var: '結果' }); const s = g.n('send'); const r = g.get('結果');
   g.d(g.get(expVar), 'value', f, 'count').d(r, 'value', s, 'value');

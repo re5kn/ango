@@ -24,7 +24,11 @@
     send: { title: '発送する', cat: 'post', ins: [X('in'), N('value', '値')], outs: [X('then')], help: '値を発送ベルトへ送る' },
     set: { title: 'セット', cat: 'var', hasVar: true, ins: [X('in'), N('value', '値')], outs: [X('then'), N('value', '')], help: '変数に値を入れる' },
     get: { title: '', cat: 'var', hasVar: true, pure: true, compact: true, ins: [], outs: [N('value', '')], help: '変数の値を取り出す' },
-    loop: { title: 'ずっとくりかえす', cat: 'flow', ins: [X('in')], outs: [X('body', 'くりかえす')], help: '「くりかえす」の先を何度も実行する' },
+    while: {
+      title: 'While Loop', cat: 'flow', ins: [X('in'), B('cond', '条件')],
+      outs: [X('body', 'くりかえす'), X('done', '終わったら')],
+      help: '条件が はい のあいだ「くりかえす」の先を実行し、いいえ になったら「終わったら」へ進む',
+    },
     forloop: {
       title: '回数くりかえし', cat: 'flow', ins: [X('in'), N('count', '回数', 1)],
       outs: [X('body', 'くりかえす'), N('index', '何回目'), X('done', '終わったら')],
@@ -254,10 +258,12 @@
           yield ev('set', { name, value: v });
           return 'then';
         }
-        case 'loop': {
+        case 'while': {
           for (;;) {
             tick(n, false);
-            yield ev('loop');
+            const c = bool(input(n, 'cond'));
+            yield ev('branch', { value: c });
+            if (!c) return 'done';
             yield* follow(n.id, 'body');
           }
         }
@@ -327,7 +333,26 @@
     return r.st;
   }
 
-  const api = { DEFS, pinDef, makeStage, genCase, baseTiles, createRunner, runFast, countNodes, fmtFor, LETTERS };
+  // 古い記録の「ずっとくりかえす」を「While Loop ＋ 受付が空？ ＋ NOT」に置きかえる
+  function migrate(graph) {
+    const g = JSON.parse(JSON.stringify(graph));
+    const ids = new Set(g.nodes.map((n) => n.id));
+    const newId = () => { let k = 1; while (ids.has('m' + k)) k++; ids.add('m' + k); return 'm' + k; };
+    for (const n of g.nodes.slice()) {
+      if (n.type !== 'loop') continue;
+      n.type = 'while';
+      const e = { id: newId(), type: 'empty', x: n.x - 10, y: n.y + 110 };
+      const no = { id: newId(), type: 'not', x: n.x - 10, y: n.y + 160 };
+      g.nodes.push(e, no);
+      g.links.push({ from: [e.id, 'out'], to: [no.id, 'a'] }, { from: [no.id, 'out'], to: [n.id, 'cond'] });
+    }
+    g.nodes = g.nodes.filter((n) => DEFS[n.type]);
+    const ok = new Set(g.nodes.map((n) => n.id));
+    g.links = g.links.filter((l) => ok.has(l.from[0]) && ok.has(l.to[0]));
+    return g;
+  }
+
+  const api = { migrate, DEFS, pinDef, makeStage, genCase, baseTiles, createRunner, runFast, countNodes, fmtFor, LETTERS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NODE_ENGINE = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -517,7 +517,7 @@
       }
       const keys = Object.keys(cols).map(Number).sort((a, b) => a - b);
       keys.forEach((c, ci) => {
-        let y = 40;
+        let y = Number.isInteger(c) ? 40 : 130; // 計算ノードだけの列は実行線の下へ
         for (const n of cols[c]) {
           n.x = 40 + ci * 190;
           n.y = y;
