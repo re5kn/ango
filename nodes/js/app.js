@@ -387,11 +387,17 @@
   });
   $('#chk-unlock').addEventListener('change', (ev) => { save.unlockAll = ev.target.checked; persist(); showSelect(); });
   $('#btn-reset-save').addEventListener('click', () => {
-    if (!confirm('すべてのステージの記録と作ったグラフを消します。よろしいですか？')) return;
-    save.graphs = {}; save.best = {}; save.seen = {}; save.unlockAll = false;
-    persist();
-    openStage(0, false);
-    showSelect();
+    modal(`
+      <h2>記録を消す</h2>
+      <p>すべてのステージの記録と、作ったグラフを消します。元にはもどせません。</p>
+      <div class="modal-foot"><button class="btn ghost" data-close data-focus>やめる</button><button class="btn danger" id="btn-reset-ok">消す</button></div>`);
+    $('#btn-reset-ok').addEventListener('click', () => {
+      save.graphs = {}; save.best = {}; save.seen = {}; save.unlockAll = false;
+      persist();
+      closeModal();
+      openStage(0, false);
+      showSelect();
+    });
   });
   $('#btn-close-select').addEventListener('click', () => $('#select').classList.remove('on'));
 

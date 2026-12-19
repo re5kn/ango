@@ -59,8 +59,8 @@ body.running .palette { opacity: .5; pointer-events: none; }
 /* グラフ */
 .graph { position: relative; display: flex; flex-direction: column; min-height: 0; }
 .graph-bar { display: flex; align-items: center; gap: 4px; padding: 6px 10px; background: #1a1c22; border-bottom: 1px solid var(--line); flex: none; }
-.graph-name { font-weight: 800; font-size: 13px; color: var(--ink2); margin-right: auto; }
-.gb { background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; height: 28px; min-width: 32px; padding: 0 9px; font-size: 13px; font-weight: 700; }
+.graph-name { white-space: nowrap; font-weight: 800; font-size: 13px; color: var(--ink2); margin-right: auto; }
+.gb { white-space: nowrap; flex: none; background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; height: 28px; min-width: 32px; padding: 0 9px; font-size: 13px; font-weight: 700; }
 .gb:hover { border-color: var(--ink2); }
 body.running .gb { opacity: .5; }
 .ne { position: relative; flex: 1; overflow: hidden; touch-action: none; user-select: none; cursor: default;
@@ -222,6 +222,7 @@ body.running .gb { opacity: .5; }
 .select-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 20px; }
 .select-foot label { margin-right: auto; font-size: 13px; color: var(--ink2); }
 .btn { display: inline-block; height: 36px; line-height: 34px; padding: 0 16px; border-radius: 6px; border: 1px solid #3fae6d; background: #2f8f57; color: #fff; font-weight: 800; text-decoration: none; font-size: 14px; }
+.btn.danger { background: #b8343c; border-color: var(--err); }
 .btn.ghost { background: transparent; border-color: var(--line); color: var(--ink); }
 .btn:hover { filter: brightness(1.1); }
 
@@ -272,4 +273,6 @@ body.running .gb { opacity: .5; }
   .pal-cat, .pal-foot { display: none; }
   .pal-item { width: auto; margin: 0; }
   .menubar { overflow-x: auto; }
+  .graph-name { display: none; }
+  .graph-bar { overflow-x: auto; justify-content: flex-end; }
 }
