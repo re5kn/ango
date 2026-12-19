@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ヒミツ郵便局 ノード版</title>
+  <meta name="claude:search" content="暗号のしくみを学べるノードベースのプログラミングゲーム。ノードを実行線とデータ線でつないで郵便局の局員コロを動かし、受付の文字や数を暗号化・復号して発送する。シーザー暗号やXORから、RSA、デジタル署名、ディフィー・ヘルマン鍵交換まで全20ステージ。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="menubar">
+    <div class="brand"><span class="brand-mark" id="brand-mark"></span><b>ヒミツ郵便局</b><span class="badge">ノード版</span></div>
+    <button class="mb-btn" id="btn-select">ステージ一覧</button>
+    <button class="mb-btn" id="btn-intro">説明</button>
+    <button class="mb-btn" id="btn-notes">暗号ノート</button>
+    <button class="mb-btn" id="btn-help">遊び方</button>
+    <div class="mb-title" id="mb-title"></div>
+  </header>
+
+  <main class="editor">
+    <aside class="palette" aria-label="ノード一覧">
+      <div class="pal-head">ノード一覧</div>
+      <div class="pal-list" id="palette"></div>
+      <div class="pal-foot">ドラッグでグラフへ。<br>右クリック・ダブルクリックでも追加できます。</div>
+    </aside>
+
+    <section class="graph" aria-label="グラフ">
+      <div class="graph-bar">
+        <span class="graph-name">イベントグラフ</span>
+        <button class="gb" id="btn-undo" title="もとに戻す (Ctrl+Z)">↶</button>
+        <button class="gb" id="btn-redo" title="やり直す (Ctrl+Y)">↷</button>
+        <button class="gb" id="btn-del" title="選んだものを消す (Delete)">消す</button>
+        <button class="gb" id="btn-tidy" title="ノードを整列">整列</button>
+        <button class="gb" id="btn-fit" title="全体を表示">全体</button>
+        <button class="gb" id="btn-zin" title="大きく">＋</button>
+        <button class="gb" id="btn-zout" title="小さく">−</button>
+      </div>
+      <div class="ne" id="ne"></div>
+    </section>
+
+    <section class="side">
+      <div class="controls">
+        <button class="ctl run" id="btn-run" title="実行"><span>▶</span> 実行</button>
+        <button class="ctl" id="btn-step" title="1つ進める">1つ進める</button>
+        <button class="ctl stop" id="btn-stop" title="止めて元にもどす">■ 停止</button>
+        <label class="speed">速さ <input type="range" id="speed" min="1" max="5" value="3"></label>
+      </div>
+
+      <div class="room" id="room">
+        <div class="belt in"><div class="belt-label">受付</div><div class="belt-items" id="inbox"></div></div>
+        <div class="floor">
+          <div class="sprite" id="sprite">
+            <div class="carry" id="carry"></div>
+            <div class="bubble" id="bubble"></div>
+            <div class="sprite-svg" id="sprite-svg"></div>
+          </div>
+        </div>
+        <div class="belt out"><div class="belt-label">発送</div><div class="belt-items" id="outbox"></div></div>
+      </div>
+      <div class="vars" id="vars"></div>
+
+      <div class="mission">
+        <div class="mission-who" id="mission-who"></div>
+        <div class="mission-body">
+          <h2 id="lvl-name"></h2>
+          <div class="sample" id="sample"></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>ノード</span><b id="stat-nodes">0</b><small id="goal-nodes"></small></div>
+        <div class="stat"><span>手数</span><b id="stat-steps">–</b><small id="goal-steps"></small></div>
+        <div class="stat stars" id="stat-stars"></div>
+      </div>
+      <div class="status" id="status" role="status"></div>
+    </section>
+  </main>
+
+  <div class="overlay" id="select">
+    <div class="select-inner">
+      <div class="select-head">
+        <div class="select-art" id="select-art"></div>
+        <div>
+          <h1>ヒミツ郵便局 <small>ノード版</small></h1>
+          <p>ノードを線でつないで局員コロを動かし、手紙を暗号にして届けよう。共通鍵暗号から公開鍵暗号まで、20のおしごとがあります。</p>
+        </div>
+      </div>
+      <div id="chapters"></div>
+      <div class="select-foot">
+        <label><input type="checkbox" id="chk-unlock"> すべてのステージを開く</label>
+        <button class="btn ghost" id="btn-reset-save">記録を消す</button>
+        <a class="btn ghost" href="../">命令ブロック版で遊ぶ</a>
+        <button class="btn" id="btn-close-select">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-bg"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+
+  <script src="../js/levels.js"></script>
+  <script src="../js/art.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/stages.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
