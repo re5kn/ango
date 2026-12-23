@@ -3,6 +3,7 @@
   const LEVELS = window.CRYPTO_LEVELS;
   const { OPS, createState, step, runFast, programSize, genCase } = window.CRYPTO_VM;
   const ART = window.CRYPTO_ART;
+  const { THEMES, DEFAULT, words } = window.CRYPTO_THEMES;
   const $ = (s) => document.querySelector(s);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -12,6 +13,13 @@
   let save = { cleared: {}, programs: {}, unlockAll: false, seenIntro: {} };
   try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { /* 壊れていたら無視 */ }
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 保存できない環境 */ } };
+
+  // ───── 見た目（テーマ） ─────
+  const themeId = () => (Object.hasOwn(THEMES, save.theme) ? save.theme : DEFAULT);
+  const theme = () => THEMES[themeId()];
+  const say = (text) => words(themeId(), text);
+  const opName = (op) => (theme().ops[op] || OPS[op]).name;
+  const opHelp = (op) => (theme().ops[op] || OPS[op]).help;
 
   // ───── 値の表示 ─────
   const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -28,23 +36,10 @@
 
   // ───── 部屋の座標 ─────
   const ROOM_W = 760;
-  const slotY = (i) => 111 + 58 * i;
-  const IDLE = { x: 318, y: 96 };
   const MANY = 6; // これより多いタイルは小さく並べる
-  function tileCenter(i, n) {
-    if (n > MANY) {
-      const cols = 7;
-      const row = Math.floor(i / cols);
-      const col = i % cols;
-      return { x: 380 + (col - (cols - 1) / 2) * 74, y: 168 + row * 104 };
-    }
-    const row = i < 3 ? 0 : 1;
-    const inRow = row === 0 ? Math.min(n, 3) : n - 3;
-    const col = row === 0 ? i : i - 3;
-    return { x: 380 + (col - (inRow - 1) / 2) * 140, y: row === 0 ? 250 : 440 };
-  }
-  const posInbox = () => ({ x: 102, y: slotY(0) - 40 });
-  const posOutbox = (i) => ({ x: ROOM_W - 14 - 90 - 64, y: slotY(Math.min(i, 7)) - 40 });
+  const tileCenter = (i, n) => theme().tile(i, n);
+  const posInbox = (i) => theme().standIn(theme().cellIn(i));
+  const posOutbox = (i) => theme().standOut(theme().cellOut(i));
   const posTile = (i, n) => { const c = tileCenter(i, n); return { x: c.x - 32, y: c.y - (n > MANY ? 30 : 42) - 82 }; };
 
   // ───── 状態 ─────
@@ -54,7 +49,7 @@
   let st = null;
   let running = false;
   let busy = false;
-  let workerPos = { ...IDLE };
+  let workerPos = { x: 0, y: 0 };
 
   const speedMs = () => [900, 520, 280, 120, 0][+$('#speed').value - 1];
 
@@ -113,14 +108,14 @@
     const sp = ART.speakers[level.speaker];
     openModal(`
       <h2>ステージ${levelIdx + 1}　${esc(level.title)}</h2>
-      <div class="speech"><div class="who">${sp.svg}<br>${sp.name}</div><div class="body">${level.intro}</div></div>
+      <div class="speech"><div class="who">${sp.svg}<br>${sp.name}</div><div class="body">${say(level.intro)}</div></div>
       <div class="btns"><button class="btn primary" data-close>はじめる</button></div>`,
     (m) => m.querySelector('[data-close]').addEventListener('click', closeModal));
   }
 
   function showHelp() {
     const list = Object.entries(OPS).map(([k, o]) =>
-      `<dt><span class="op-chip ${o.cat}">${o.name}</span></dt><dd>${o.help}</dd>`).join('');
+      `<dt><span class="op-chip ${o.cat}">${opName(k)}</span></dt><dd>${opHelp(k)}</dd>`).join('');
     openModal(`
       <h2>命令の説明</h2>
       <p>局員コロは<b>手に1つだけ</b>物を持てます。床のタイルにはメモを置いておけます。プログラムは上から順に実行され、ジャンプで行き先を変えられます。</p>
@@ -186,14 +181,14 @@
 
   function renderRoom() {
     const mode = level.mode;
-    $('#inbox').innerHTML = st.inbox.slice(0, 8).map((v) => itemHTML(v, mode)).join('');
-    let out = '';
-    const total = Math.max(st.expected.length, st.outbox.length);
-    for (let i = 0; i < Math.min(total, 8); i++) {
-      if (i < st.outbox.length) out += itemHTML(st.outbox[i], mode, i === st.outbox.length - 1 ? 'pop' : '');
-      else out += itemHTML(st.expected[i], mode, 'ghost');
-    }
-    $('#outbox').innerHTML = out;
+    const cell = (c, v, cls) => `<div class="cell ${cls}" style="left:${c.x}px;top:${c.y}px">${itemHTML(v, mode)}<i class="holes">${
+      [...Math.abs(v).toString(2).padStart(7, '0')].map((b) => `<u class="${b === '1' ? 'on' : ''}"></u>`).join('')}</i></div>`;
+    // 読み終わった文字は消さずに薄くして残す
+    const read = level.inbox.length - st.inbox.length;
+    $('#inbox').innerHTML = level.inbox.map((v, i) => cell(theme().cellIn(i), v, i < read ? 'read' : i === read ? 'next' : '')).join('');
+    const done = st.outbox.length;
+    $('#outbox').innerHTML = st.expected.map((v, i) =>
+      cell(theme().cellOut(i), i < done ? st.outbox[i] : v, i >= done ? 'ghost' : i === done - 1 ? 'done pop' : 'done')).join('');
     st.tiles.forEach((v, i) => {
       const el = document.querySelector(`#tile-${i} .tval`);
       if (el) el.innerHTML = v === null ? '' : itemHTML(v, mode);
@@ -206,7 +201,7 @@
   function setStatus(msg, cls) {
     const s = $('#status');
     s.className = 'status ' + (cls || '');
-    s.textContent = msg || `手数 ${st.steps}　｜　発送 ${st.outbox.length} / ${st.expected.length}`;
+    s.textContent = msg || `手数 ${st.steps}　｜　${theme().words.count} ${st.outbox.length} / ${st.expected.length}`;
   }
 
   function placeWorker(p, ms) {
@@ -256,9 +251,9 @@
     if (!act) return;
     const base = speedMs();
     switch (act.kind) {
-      case 'inbox':
+      case 'inbox': // 取ったあとなので、残りの数から読んだ場所をもとめる
       case 'inbox-empty':
-        await walkTo(posInbox());
+        await walkTo(posInbox(level.inbox.length - st.inbox.length - 1));
         break;
       case 'outbox':
         await walkTo(posOutbox(st.outbox.length - 1));
@@ -271,7 +266,7 @@
         break;
       }
       case 'error':
-        if (act.wrongValue !== undefined) await walkTo(posOutbox(st.outbox.length));
+        if (act.wrongValue !== undefined) await walkTo(posOutbox(Math.min(st.outbox.length, st.expected.length - 1)));
         break;
       default:
         break;
@@ -294,7 +289,7 @@
     st = createState(level, level.inbox);
     bubble('');
     highlightLine(null);
-    placeWorker(IDLE, 0);
+    placeWorker(theme().idle, 0);
     renderRoom();
     updateRunButton();
     if (!instant) setStatus();
@@ -313,8 +308,8 @@
       running = false;
       updateRunButton();
       if (act && act.line !== undefined) highlightLine(act.line, 'errline');
-      bubble(st.message, true);
-      setStatus('エラー：' + st.message, 'err');
+      bubble(say(st.message), true);
+      setStatus('エラー：' + say(st.message), 'err');
     } else if (st.status === 'win') {
       running = false;
       updateRunButton();
@@ -351,15 +346,15 @@
         ? `<div class="result-row"><div>床タイル：<b>${tiles.map((v, i) => `${i}番=${v === null ? '空' : fmt(v)}`).join('、')}</b></div></div>`
         : '';
       if (r.status !== 'win') {
-        setStatus('別の荷物では失敗…', 'err');
-        openModal(`
+        setStatus(say('別の荷物では失敗…'), 'err');
+        openModal(say(`
           <h2>おしい！ 別の荷物ではうまくいきません</h2>
-          <p>この受付の荷物ではうまくいきましたが、ほかの荷物でもためしたところ失敗しました。どんな荷物でも動くプログラムにしよう。</p>
+          <p>この荷物ではうまくいきましたが、ほかの荷物でもためしたところ失敗しました。どんな荷物でも動くプログラムにしよう。</p>
           <div class="result-row"><div>ためした荷物：<b>${inbox.map(fmt).join(' ')}</b></div></div>
           ${tileNote}
-          <div class="result-row"><div>正しい発送：<b>${r.expected.map(fmt).join(' ')}</b></div></div>
+          <div class="result-row"><div>正しい答え：<b>${r.expected.map(fmt).join(' ')}</b></div></div>
           <p>⚠ ${esc(r.message)}</p>
-          <div class="btns"><button class="btn primary" data-close>プログラムを直す</button></div>`,
+          <div class="btns"><button class="btn primary" data-close>プログラムを直す</button></div>`),
         (m) => m.querySelector('[data-close]').addEventListener('click', closeModal));
         return;
       }
@@ -434,8 +429,8 @@
       const o = OPS[op];
       const chip = document.createElement('span');
       chip.className = `op-chip ${o.cat}`;
-      chip.textContent = o.name;
-      chip.title = o.help;
+      chip.textContent = opName(op);
+      chip.title = opHelp(op);
       chip.draggable = true;
       chip.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', 'new:' + op); e.dataTransfer.effectAllowed = 'copyMove'; });
       chip.addEventListener('click', () => { program.push(newInstr(op)); programChanged(); });
@@ -469,7 +464,7 @@
         li.classList.add('is-label');
         li.innerHTML = `<span class="op-chip label" style="background:${labelColor(ins.arg)};color:#222">ラベル ${esc(ins.arg)}：</span>`;
       } else {
-        li.innerHTML = `<span class="op-chip ${o.cat}">${o.name}</span>${argHTML}`;
+        li.innerHTML = `<span class="op-chip ${o.cat}">${opName(ins.op)}</span>${argHTML}`;
       }
       li.insertAdjacentHTML('beforeend', '<button class="del" title="削除">×</button>');
       li.querySelector('.del').addEventListener('click', () => { program.splice(idx, 1); programChanged(); });
@@ -577,9 +572,33 @@
     $('#room').style.transform = `scale(${Math.max(0.3, s)})`;
   }
 
+  // ───── 見た目の切りかえ ─────
+  function applyTheme() {
+    $('#room').dataset.theme = themeId();
+    const w = theme().words;
+    [$('#label-in').innerHTML, $('#label-out').innerHTML] = w.short || [w.in, w.out];
+    document.querySelectorAll('.theme-select').forEach((s) => { s.value = themeId(); });
+  }
+  async function changeTheme(id) {
+    save.theme = id;
+    persist();
+    running = false;
+    while (busy) await sleep(15);
+    applyTheme();
+    if (!level) return;
+    buildTiles();
+    renderPalette();
+    renderProgram();
+    resetRun(true);
+  }
+
   // ───── ボタン ─────
   function bind() {
     $('#btn-back').addEventListener('click', async () => { await resetRun(true); renderSelect(); showScreen('select'); });
+    document.querySelectorAll('.theme-select').forEach((s) => {
+      s.innerHTML = Object.entries(THEMES).map(([id, t]) => `<option value="${id}">${t.label}</option>`).join('');
+      s.addEventListener('change', () => changeTheme(s.value));
+    });
     $('#btn-intro').addEventListener('click', showIntro);
     $('#btn-help').addEventListener('click', showHelp);
     $('#btn-help-top').addEventListener('click', showHelp);
@@ -604,7 +623,7 @@
       (m) => {
         m.querySelector('[data-no]').addEventListener('click', closeModal);
         m.querySelector('[data-yes]').addEventListener('click', () => {
-          save = { cleared: {}, programs: {}, unlockAll: false, seenIntro: {} };
+          save = { cleared: {}, programs: {}, unlockAll: false, seenIntro: {}, theme: save.theme };
           persist();
           closeModal();
           renderSelect();
@@ -620,6 +639,7 @@
   }
 
   bind();
+  applyTheme();
   renderSelect();
   // テスト用のフック
   window.__game = { startLevel, get program() { return program; }, set program(p) { program = p; programChanged(); }, get state() { return st; } };
