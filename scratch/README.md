@@ -4,7 +4,7 @@
 色つきのブロック（イベント・郵便・見た目・制御・演算・変数）を組み合わせて局員コロを動かし、暗号の仕事をこなします。
 
 - 遊び方：`scratch/index.html` をブラウザで開く（GitHub Pages では `/ango/scratch/`）
-- ステージ（20個）の受付・お手本・ランダム入力・暗号ノートは元の版の `js/levels.js` を共有
+- ステージ（20個）の入力・お手本・ランダム入力・暗号ノートは元の版の `js/levels.js` を共有
 - ブロックエディタは [Blockly](https://github.com/google/blockly)（Apache-2.0）の zelos レンダラーを CDN から読み込み
 - 進み具合とブロックはブラウザ（localStorage）に保存。元の版とは別の記録です
 

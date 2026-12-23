@@ -1,5 +1,5 @@
 // 模範解答テスト: node nodes/tests/solutions.js
-// 全ステージで、お手本の受付と、ランダムな確認テスト（鍵が変わるものも）に正解するか確かめる。
+// 全ステージで、お手本の手紙と、ランダムな確認テスト（鍵が変わるものも）に正解するか確かめる。
 // 目標（ノード数・手数）がこの模範解答で達成できることも確かめる。
 const path = require('path');
 const fs = require('fs');
@@ -41,7 +41,7 @@ function G() {
       return id;
     },
     get(name) { return g.n('get', { var: name }); },
-    // 受付にまだ残っているあいだ回る While Loop
+    // まだ読むものが残っているあいだ回る While Loop
     wl() {
       const w = g.n('while'); const e = g.n('empty'); const no = g.n('not');
       g.d(e, 'out', no, 'a').d(no, 'out', w, 'cond');

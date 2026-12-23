@@ -99,8 +99,8 @@
     $('#mission-who').innerHTML = speaker().svg;
     const expected = stage.solve(stage.inbox, E.baseTiles(stage));
     $('#sample').innerHTML = `
-      <div class="smp"><span>受付</span><div>${stage.inbox.map((v) => item(v, stage.mode, 'mini')).join('')}</div></div>
-      <div class="smp"><span>発送</span><div>${expected.map((v) => item(v, stage.mode, 'mini')).join('')}</div></div>`;
+      <div class="smp"><span>届いた</span><div>${stage.inbox.map((v) => item(v, stage.mode, 'mini')).join('')}</div></div>
+      <div class="smp"><span>送る</span><div>${expected.map((v) => item(v, stage.mode, 'mini')).join('')}</div></div>`;
     $('#goal-nodes').textContent = `目標 ${stage.goal.nodes}`;
     $('#goal-steps').textContent = `目標 ${stage.goal.steps}`;
     resetRoom();
@@ -132,8 +132,10 @@
     drawRoom(st);
   }
   function drawRoom(st) {
-    $('#inbox').innerHTML = st.inbox.map((v) => item(v, stage.mode)).join('');
-    $('#outbox').innerHTML = st.outbox.map((v) => item(v, stage.mode)).join('');
+    const read = stage.inbox.length - st.inbox.length;
+    const cell = (v, cls) => `<div class="cell ${cls}">${item(v, stage.mode)}</div>`;
+    $('#inbox').innerHTML = stage.inbox.map((v, i) => cell(v, i < read ? 'read' : i === read ? 'next' : '')).join('');
+    $('#outbox').innerHTML = st.expected.map((v, i) => (i < st.outbox.length ? cell(st.outbox[i], '') : cell(v, 'ghost'))).join('');
     let html = stage.vars.map((v) => `<div class="var" data-var="${esc(v.name)}"><span>${esc(v.name)}</span>${fmtItem(st.vars[v.name], stage.mode)}</div>`).join('');
     if (stage.list) {
       html += `<div class="listmon"><span>${esc(stage.list.name)}</span><div>${stage.list.values.map((v, k) => `<i><small>${E.LETTERS[k]}</small>${E.LETTERS[v]}</i>`).join('')}</div></div>`;
@@ -170,7 +172,7 @@
         break;
       case 'empty':
         sp.className = 'sprite left';
-        say('受付は空っぽ');
+        say('全部読んだよ');
         break;
       default:
     }
@@ -259,7 +261,7 @@
     const st = runner.st;
     drawRoom(st);
     $('#sprite').className = 'sprite mid';
-    // 確認テスト：ランダムな受付（鍵が変わるステージもある）で試す
+    // 確認テスト：ランダムな手紙（鍵が変わるステージもある）で試す
     const graph = ed.graph();
     for (let k = 0; k < 8; k++) {
       const c = E.genCase(stage);
@@ -267,7 +269,7 @@
       if (r.status !== 'win') {
         const keys = c.tiles ? `（鍵: ${stage.vars.filter((v) => v.tile !== undefined).map((v) => `${v.name}=${c.tiles[v.tile]}`).join(', ')}）` : '';
         say('おしい！', 'bad');
-        setStatus(`お手本は通ったけど、確認テストで失敗しました${keys}。受付 ${c.inbox.map(E.fmtFor(stage.mode)).join(' ')} のとき：${r.message}`, 'err');
+        setStatus(`お手本は通ったけど、確認テストで失敗しました${keys}。手紙 ${c.inbox.map(E.fmtFor(stage.mode)).join(' ')} のとき：${r.message}`, 'err');
         ed.showRun({ error: r.errorId || null });
         return;
       }
@@ -356,8 +358,8 @@
         <h3>ルール</h3>
         <ul>
           <li>実行の線がとぎれたら、そのノードを呼んだ「くりかえし」（While Loop・回数くりかえし）にもどります</li>
-          <li>受付が空のときに「受付から取る」を実行すると仕事おわり。発送が全部正しければクリア</li>
-          <li>クリアの前に、ランダムな受付でも確認テストをします</li>
+          <li>全部読んだあとに「1つ読みとる」を実行すると仕事おわり。送る手紙が全部正しければクリア</li>
+          <li>クリアの前に、ランダムな手紙でも確認テストをします</li>
           <li>★は「クリア」「ノード数が目標以内」「手数が目標以内」の3つ。手数は実行ノード（取る・送る・セット・ブランチ・回数くりかえし）を実行した回数です。While Loop の条件チェックは数えません</li>
         </ul>
       </div>

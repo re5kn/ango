@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ヒミツ郵便局 ノード版</title>
-  <meta name="claude:search" content="暗号のしくみを学べるノードベースのプログラミングゲーム。ノードを実行線とデータ線でつないで郵便局の局員コロを動かし、受付の文字や数を暗号化・復号して発送する。シーザー暗号やXORから、RSA、デジタル署名、ディフィー・ヘルマン鍵交換まで全20ステージ。">
+  <meta name="claude:search" content="暗号のしくみを学べるノードベースのプログラミングゲーム。ノードを実行線とデータ線でつないで郵便局の局員コロを動かし、届いた手紙の文字や数を暗号化・復号して、送る手紙に1文字ずつ書く。シーザー暗号やXORから、RSA、デジタル署名、ディフィー・ヘルマン鍵交換まで全20ステージ。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -50,7 +50,8 @@
       </div>
 
       <div class="room" id="room">
-        <div class="belt in"><div class="belt-label">受付</div><div class="belt-items" id="inbox"></div></div>
+        <div class="letter in"><span>届いた手紙</span><div class="cells" id="inbox"></div></div>
+        <div class="letter out"><span>送る手紙</span><div class="cells" id="outbox"></div></div>
         <div class="floor">
           <div class="sprite" id="sprite">
             <div class="carry" id="carry"></div>
@@ -58,7 +59,6 @@
             <div class="sprite-svg" id="sprite-svg"></div>
           </div>
         </div>
-        <div class="belt out"><div class="belt-label">発送</div><div class="belt-items" id="outbox"></div></div>
       </div>
       <div class="vars" id="vars"></div>
 

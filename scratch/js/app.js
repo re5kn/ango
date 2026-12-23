@@ -125,19 +125,21 @@
   function updateCount() { $('#stat-blocks').textContent = blockCount(); }
 
   // ───── ステージ（右の舞台） ─────
-  const POS = { home: 240, in: 104, out: 372 };
-  let spriteX = POS.home;
+  const HOME = 240;
+  // 手紙の i 番目のマスの真下（1行5マス）
+  const inX = (i) => 45 + (Math.max(0, i) % 5) * 42;
+  const outX = (i) => 267 + (Math.max(0, i) % 5) * 42;
+  let spriteX = HOME;
   $('#sprite-svg').innerHTML = ART.worker();
   $('#brand-mark').innerHTML = ART.worker();
   $('#select-art').innerHTML = ART.worker();
 
-  function renderBelts(st) {
-    const inb = st ? st.inbox : stage.inbox;
+  function renderLetters(st) {
+    const read = st ? stage.inbox.length - st.inbox.length : 0;
     const out = st ? st.outbox : [];
-    const shown = inb.slice(0, 5);
-    $('#inbox').innerHTML = shown.map((v) => itemHTML(v, stage.mode)).join('') + (inb.length > 5 ? `<div class="more">ほか${inb.length - 5}</div>` : '');
-    const tail = out.slice(-5);
-    $('#outbox').innerHTML = (out.length > 5 ? `<div class="more">ほか${out.length - 5}</div>` : '') + tail.map((v) => itemHTML(v, stage.mode)).join('');
+    const cell = (v, cls) => `<div class="cell ${cls}">${itemHTML(v, stage.mode)}</div>`;
+    $('#inbox').innerHTML = stage.inbox.map((v, i) => cell(v, i < read ? 'read' : i === read ? 'next' : '')).join('');
+    $('#outbox').innerHTML = stage.solve(stage.inbox, E.baseTiles(stage)).map((v, i) => (i < out.length ? cell(out[i], '') : cell(v, 'ghost'))).join('');
   }
 
   function renderMonitors(st) {
@@ -203,11 +205,11 @@
   new ResizeObserver(fitStage).observe($('#stage-box'));
 
   function resetStageView() {
-    renderBelts(null);
+    renderLetters(null);
     renderMonitors(null);
     carry(null);
     bubble('');
-    placeSprite(POS.home, 0);
+    placeSprite(HOME, 0);
     $('#sprite').classList.remove('face-left');
   }
 
@@ -276,9 +278,9 @@
     switch (ev.kind) {
       case 'take':
         bubble('');
-        await walkTo(POS.in);
+        await walkTo(inX(stage.inbox.length - st.inbox.length - 1));
         if (my !== runId) return;
-        renderBelts(st);
+        renderLetters(st);
         carry(ev.value);
         await sleep(160 * f);
         if (my !== runId) return;
@@ -289,10 +291,10 @@
       case 'send':
         bubble('');
         carry(ev.value);
-        await walkTo(POS.out);
+        await walkTo(outX(st.outbox.length - 1));
         if (my !== runId) return;
         carry(null);
-        renderBelts(st);
+        renderLetters(st);
         await sleep(120 * f);
         return;
       case 'set':
@@ -307,8 +309,8 @@
         await sleep(Math.max(500, 900 * f));
         return;
       case 'empty':
-        await walkTo(POS.in);
-        bubble('受付は空っぽ！');
+        await walkTo(inX(stage.inbox.length - st.inbox.length - 1));
+        bubble('全部読んだよ！');
         return;
       case 'loop':
         await sleep(70 * f);
@@ -331,12 +333,12 @@
       runner = null;
       return;
     }
-    // 見本どおりに送れた → ほかの荷物でも確かめる
+    // 見本どおりに送れた → ほかの手紙でも確かめる
     clearMarks();
     bubble('できた！');
     const st = runner.st;
     runner = null;
-    setStatus('見本どおり送れました。ほかの荷物でも確かめています…', 'ok');
+    setStatus('見本どおり送れました。ほかの手紙でも確かめています…', 'ok');
     await sleep(500);
     if (my !== runId) return;
     verify(st.steps);
@@ -373,7 +375,7 @@
     setStatus('1つずつ実行中。旗で最後まで動かせます。');
   }
 
-  // ほかのランダムな荷物でも正しく動くか
+  // ほかのランダムな手紙でも正しく動くか
   function verify(steps) {
     const json = wsJSON();
     for (let i = 0; i < 12; i++) {
@@ -384,14 +386,14 @@
           ? `<p>このときの変数：<b>${stage.vars.filter((v) => v.tile !== undefined).map((v) => `${esc(v.name)} = ${esc(fmt(c.tiles[v.tile]))}`).join('、')}</b></p>` : '';
         openModal(`
           <h2>おしい！</h2>
-          <p>見本の荷物ではうまくいったけど、<b>別の荷物</b>だと失敗しました。</p>
-          <div class="res-row">ためした荷物：<b>${c.inbox.map((v) => esc(fmt(v))).join(' ')}</b></div>
-          <div class="res-row">正しい発送：<b>${r.expected.map((v) => esc(fmt(v))).join(' ')}</b></div>
-          <div class="res-row">きみの発送：<b>${r.outbox.map((v) => esc(fmt(v))).join(' ') || '（なし）'}</b></div>
+          <p>見本の手紙ではうまくいったけど、<b>別の手紙</b>だと失敗しました。</p>
+          <div class="res-row">ためした手紙：<b>${c.inbox.map((v) => esc(fmt(v))).join(' ')}</b></div>
+          <div class="res-row">正しい答え：<b>${r.expected.map((v) => esc(fmt(v))).join(' ')}</b></div>
+          <div class="res-row">きみの答え：<b>${r.outbox.map((v) => esc(fmt(v))).join(' ') || '（なし）'}</b></div>
           ${keys}
           <p class="err-msg">${esc(r.message)}</p>
           <div class="modal-foot"><button class="btn primary" data-close>直してみる</button></div>`);
-        setStatus('別の荷物では失敗しました。', 'err');
+        setStatus('別の手紙では失敗しました。', 'err');
         return;
       }
     }
@@ -466,12 +468,12 @@
         <li>左の<b>カテゴリ</b>（イベント・郵便・制御…）をクリックすると、ブロックが出てきます。</li>
         <li>ブロックをコードエリアへドラッグして、<b>「🏳 が押されたとき」の下にくっつけ</b>ます。丸い穴には値のブロックを、六角形の穴には条件のブロックをはめこみます。</li>
         <li>舞台の上の<b>緑の旗</b>で実行。「1つ進める」で1ブロックずつ動かせます。赤いボタンで止まります。</li>
-        <li>受付の荷物を、お手本どおりに発送できたらクリア。<b>ほかのランダムな荷物でも</b>正しく動くか自動で確かめます。</li>
+        <li>届いた手紙を読んで、お手本どおりに送る手紙へ書けたらクリア。<b>ほかのランダムな手紙でも</b>正しく動くか自動で確かめます。</li>
         <li>ブロック数と手数が目標以下なら ★ がもらえます。</li>
       </ol>
       <h3>ルール</h3>
       <ul class="howto">
-        <li>受付が空っぽのときに「受付から1つ取る」と、そこで仕事おわりです。</li>
+        <li>もう読むものがないときに「届いた手紙から1つ読む」と、そこで仕事おわりです。</li>
         <li>文字のステージ（A〜Z）では、＋ と − が 26 でひとまわりします（Z の次は A）。</li>
         <li>白い丸の数字はブロック数に数えません。いらないブロックは左のブロック置き場へドラッグすると消せます。</li>
         <li>ブロックを右クリック（長押し）すると、複製や削除ができます。</li>
@@ -522,7 +524,7 @@
   function renderSample() {
     const exp = stage.solve(stage.inbox, E.baseTiles(stage));
     $('#sample').innerHTML = `
-      <div class="srow"><span>受付</span><div>${stage.inbox.map((v) => itemHTML(v, stage.mode, 'tiny')).join('')}</div></div>
+      <div class="srow"><span>届いた</span><div>${stage.inbox.map((v) => itemHTML(v, stage.mode, 'tiny')).join('')}</div></div>
       <div class="srow"><span>お手本</span><div>${exp.map((v) => itemHTML(v, stage.mode, 'tiny goal')).join('')}</div></div>`;
   }
 

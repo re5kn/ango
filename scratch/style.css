@@ -52,20 +52,30 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .st-wall { position: absolute; inset: 0 0 110px; background: linear-gradient(#ffe9b8, #fbd98f); }
 .st-wall::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: #d9a66a; }
 .st-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background: repeating-linear-gradient(90deg, #c98d55 0 60px, #bf834c 60px 120px); }
-.st-poster { position: absolute; left: 206px; top: 142px; width: 68px; padding: 6px 0; background: #fff6e3; border: 3px solid #c0392b; color: #c0392b; text-align: center; font-weight: 800; font-size: 13px; line-height: 1.25; transform: rotate(-3deg); border-radius: 4px; }
-.st-clock { position: absolute; right: 96px; top: 150px; width: 38px; height: 38px; border-radius: 50%; background: #fff; border: 4px solid #6d4c2f; }
+.st-poster { position: absolute; left: 206px; top: 172px; width: 68px; padding: 6px 0; background: #fff6e3; border: 3px solid #c0392b; color: #c0392b; text-align: center; font-weight: 800; font-size: 13px; line-height: 1.25; transform: rotate(-3deg); border-radius: 4px; }
+.st-clock { position: absolute; right: 96px; top: 178px; width: 38px; height: 38px; border-radius: 50%; background: #fff; border: 4px solid #6d4c2f; }
 .st-clock i { position: absolute; left: 50%; top: 50%; width: 2px; height: 12px; background: #333; transform-origin: 50% 0; transform: rotate(180deg); }
 .st-clock i + i { height: 9px; transform: rotate(250deg); }
-.st-window { position: absolute; left: 96px; top: 140px; width: 56px; height: 44px; border: 4px solid #6d4c2f; background: linear-gradient(#a9d8ff, #dff1ff); border-radius: 4px; }
+.st-window { position: absolute; left: 96px; top: 178px; width: 56px; height: 44px; border: 4px solid #6d4c2f; background: linear-gradient(#a9d8ff, #dff1ff); border-radius: 4px; }
 .st-window.eve::after { content: ""; position: absolute; left: 14px; bottom: -2px; width: 26px; height: 24px; border-radius: 13px 13px 4px 4px; background: #5b3f8c; box-shadow: inset 0 -8px 0 #f0d0b6; animation: peek 3s ease-in-out infinite; }
 @keyframes peek { 0%, 60%, 100% { transform: translateY(18px); } 70%, 90% { transform: translateY(0); } }
 
-.belt { position: absolute; top: 8px; width: 68px; bottom: 112px; background: #4a5568; border-radius: 8px; padding: 22px 6px 6px; box-shadow: inset 0 0 0 3px #2d3748; }
-.belt.in { left: 8px; }
-.belt.out { right: 8px; }
-.belt > span { position: absolute; top: 3px; left: 0; right: 0; text-align: center; color: #fff; font-size: 11px; font-weight: 800; }
-.belt-items { display: flex; flex-direction: column; gap: 4px; align-items: center; }
-.more { color: #e2e8f0; font-size: 11px; }
+/* 手紙：マス目に1文字ずつ */
+.letter { position: absolute; top: 8px; width: 228px; height: 106px; padding: 6px 9px; background: #fffaf0; border-radius: 3px; box-shadow: 0 3px 8px rgba(0, 0, 0, .3); }
+.letter.out::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: repeating-linear-gradient(115deg, #cf4a4a 0 10px, #fffaf0 10px 16px, #3f69b0 16px 26px, #fffaf0 26px 32px); }
+.letter > span { display: block; font: 600 12px/1.2 "Klee One", var(--font, sans-serif); color: #6a5638; margin-bottom: 3px; }
+.cells { display: grid; grid-template-columns: repeat(5, 40px); gap: 2px; }
+.cell { position: relative; height: 38px; border: 1px solid #d99a8b; }
+.cell .item { width: 100%; height: 100%; min-height: 0; background: none; border: 0; box-shadow: none; flex-direction: column; gap: 0; font-family: "Klee One", var(--font, sans-serif); }
+.cell .item b { font-size: 20px; line-height: 1.05; color: #27406f; }
+#outbox .item b { color: #26262c; }
+.cell .item small { font-size: 9px; line-height: 1; color: #6a5638; }
+.cell.next { background: #ffeeb0; }
+.cell.read .item { opacity: .35; }
+.cell.read::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; border-top: 2px solid #cf4a4a; transform: rotate(-24deg); opacity: .6; }
+.cell.ghost .item { opacity: .25; }
+.letter.in { left: 8px; }
+.letter.out { right: 8px; }
 
 .item { width: 50px; height: 30px; border-radius: 5px; background: #fffdf6; border: 2px solid #c9a96b; display: flex; align-items: center; justify-content: center; gap: 3px; color: #3d2b12; box-shadow: 0 2px 0 rgba(0, 0, 0, .2); flex: none; }
 .item b { font-size: 16px; line-height: 1; }
@@ -75,13 +85,13 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .item.tiny b { font-size: 14px; }
 .item.goal { background: #e6f7f1; border-color: #4fbf98; }
 
-.monitors { position: absolute; left: 84px; right: 84px; top: 8px; display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start; }
+.monitors { position: absolute; left: 8px; right: 120px; top: 120px; display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start; }
 .mon { display: flex; align-items: center; gap: 6px; background: #e6f0ff; border: 1px solid #c3cfe3; border-radius: 5px; padding: 2px 3px 2px 7px; font-size: 12px; color: #3d4255; font-weight: 700; }
 .mon-v { background: var(--var); color: #fff; border-radius: 5px; padding: 0 7px; min-width: 30px; text-align: center; font-size: 13px; }
 .mon.flash .mon-v { animation: flash .5s ease-out; }
 @keyframes flash { 0% { transform: scale(1.35); background: #ffbf00; } 100% { transform: scale(1); } }
 
-.listmon { position: absolute; right: 84px; top: 40px; width: 104px; height: 190px; background: #e6f0ff; border: 1px solid #c3cfe3; border-radius: 5px; display: flex; flex-direction: column; font-size: 11px; }
+.listmon { position: absolute; right: 8px; top: 120px; width: 104px; height: 136px; background: #e6f0ff; border: 1px solid #c3cfe3; border-radius: 5px; display: flex; flex-direction: column; font-size: 11px; }
 .lm-h { text-align: center; font-weight: 800; padding: 2px; }
 .lm-rows { flex: 1; overflow-y: auto; padding: 0 3px; }
 .lm-r { display: flex; align-items: center; gap: 3px; margin-bottom: 2px; }
