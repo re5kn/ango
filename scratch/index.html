@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ヒミツ郵便局 ブロック版</title>
-  <meta name="claude:search" content="暗号のしくみを学べるブロックプログラミングゲーム。色つきのブロックを組み合わせて郵便局の局員コロを動かし、受付の文字や数を暗号化・復号して発送する。Scratch風のビジュアルプログラミング画面で、シーザー暗号やXORから、RSA、デジタル署名、ディフィー・ヘルマン鍵交換まで全20ステージ。">
+  <meta name="claude:search" content="暗号のしくみを学べるブロックプログラミングゲーム。色つきのブロックを組み合わせて郵便局の局員コロを動かし、届いた手紙の文字や数を暗号化・復号して、送る手紙に1文字ずつ書く。Scratch風のビジュアルプログラミング画面で、シーザー暗号やXORから、RSA、デジタル署名、ディフィー・ヘルマン鍵交換まで全20ステージ。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -51,8 +51,8 @@
             <div class="st-window" id="st-window"></div>
           </div>
           <div class="st-floor"></div>
-          <div class="belt in"><span>受付</span><div class="belt-items" id="inbox"></div></div>
-          <div class="belt out"><span>発送</span><div class="belt-items" id="outbox"></div></div>
+          <div class="letter in"><span>届いた手紙</span><div class="cells" id="inbox"></div></div>
+          <div class="letter out"><span>送る手紙</span><div class="cells" id="outbox"></div></div>
           <div class="monitors" id="monitors"></div>
           <div class="listmon" id="listmon"></div>
           <div class="sprite" id="sprite">
