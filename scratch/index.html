@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ヒミツ郵便局 ブロック版</title>
+  <meta name="claude:search" content="暗号のしくみを学べるブロックプログラミングゲーム。色つきのブロックを組み合わせて郵便局の局員コロを動かし、受付の文字や数を暗号化・復号して発送する。Scratch風のビジュアルプログラミング画面で、シーザー暗号やXORから、RSA、デジタル署名、ディフィー・ヘルマン鍵交換まで全20ステージ。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="menubar">
+    <div class="brand"><span class="brand-mark" id="brand-mark"></span><b>ヒミツ郵便局</b><span class="badge">ブロック版</span></div>
+    <button class="mb-btn" id="btn-select">ステージ一覧</button>
+    <button class="mb-btn" id="btn-intro">説明</button>
+    <button class="mb-btn" id="btn-notes">暗号ノート</button>
+    <button class="mb-btn" id="btn-help">遊び方</button>
+    <div class="mb-title" id="mb-title"></div>
+  </header>
+
+  <main class="editor">
+    <section class="code" aria-label="コードエリア">
+      <div id="blockly"></div>
+      <div class="zoom">
+        <button id="zoom-in" title="大きく" aria-label="大きく">＋</button>
+        <button id="zoom-out" title="小さく" aria-label="小さく">−</button>
+        <button id="zoom-reset" title="元の大きさ" aria-label="元の大きさ">＝</button>
+      </div>
+      <button class="tidy" id="btn-clean" title="ブロックを整列">整列</button>
+    </section>
+
+    <section class="side">
+      <div class="stage-head">
+        <button class="flag" id="btn-run" title="緑の旗：実行" aria-label="実行">
+          <svg viewBox="0 0 24 24" width="26" height="26"><path d="M5 3v19" stroke="#45993d" stroke-width="2.4" stroke-linecap="round"/><path d="M6 4c4-2 7 2 12 0v9c-5 2-8-2-12 0z" fill="#4cbf56" stroke="#45993d" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="stop" id="btn-stop" title="止める" aria-label="止める">
+          <svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" fill="#ec5959" stroke="#b84848" stroke-width="1.4"/></svg>
+        </button>
+        <button class="stepbtn" id="btn-step" title="1ブロックずつ進める">1つ進める</button>
+        <label class="speed">速さ <input type="range" id="speed" min="1" max="5" value="3"></label>
+      </div>
+
+      <div class="stage-box" id="stage-box">
+        <div class="stage" id="stage">
+          <div class="st-wall">
+            <div class="st-poster">ヒミツ<br>厳守</div>
+            <div class="st-clock"><i></i><i></i></div>
+            <div class="st-window" id="st-window"></div>
+          </div>
+          <div class="st-floor"></div>
+          <div class="belt in"><span>受付</span><div class="belt-items" id="inbox"></div></div>
+          <div class="belt out"><span>発送</span><div class="belt-items" id="outbox"></div></div>
+          <div class="monitors" id="monitors"></div>
+          <div class="listmon" id="listmon"></div>
+          <div class="sprite" id="sprite">
+            <div class="carry" id="carry"></div>
+            <div class="bubble" id="bubble"></div>
+            <div class="sprite-svg" id="sprite-svg"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mission">
+        <div class="mission-who" id="mission-who"></div>
+        <div class="mission-body">
+          <h2 id="lvl-name"></h2>
+          <div class="sample" id="sample"></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>ブロック</span><b id="stat-blocks">0</b><small id="goal-blocks"></small></div>
+        <div class="stat"><span>手数</span><b id="stat-steps">–</b><small id="goal-steps"></small></div>
+        <div class="stat stars" id="stat-stars"></div>
+      </div>
+      <div class="status" id="status" role="status"></div>
+    </section>
+  </main>
+
+  <!-- ステージ一覧 -->
+  <div class="overlay" id="select">
+    <div class="select-inner">
+      <div class="select-head">
+        <div class="select-art" id="select-art"></div>
+        <div>
+          <h1>ヒミツ郵便局 <small>ブロック版</small></h1>
+          <p>ブロックを組み合わせて局員コロを動かし、手紙を暗号にして届けよう。共通鍵暗号から公開鍵暗号まで、20のおしごとがあります。</p>
+        </div>
+      </div>
+      <div id="chapters"></div>
+      <div class="select-foot">
+        <label><input type="checkbox" id="chk-unlock"> すべてのステージを開く</label>
+        <button class="btn ghost" id="btn-reset-save">記録を消す</button>
+        <a class="btn ghost" href="https://re5kn.github.io/ango/">命令ブロック版で遊ぶ</a>
+        <button class="btn" id="btn-close-select">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-bg"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/blockly@13.5.0/blockly_compressed.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/blockly@13.5.0/msg/ja.js"></script>
+  <script src="../js/levels.js"></script>
+  <script src="../js/art.js"></script>
+  <script src="js/stages.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/blocks.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
