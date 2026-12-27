@@ -71,5 +71,30 @@
     },
   };
 
-  window.CRYPTO_ART = { worker, speakers };
+  // タイプライター本体（部屋と同じ 760×560 の座標。紙とローラーは後ろで動くので別の要素）
+  const spool = (x) => `
+    <circle cx="${x}" cy="326" r="21" fill="#1d2029"/><circle cx="${x}" cy="326" r="15" fill="#3a3f4d"/>
+    <circle cx="${x}" cy="326" r="5" fill="#d8cdb4"/><path d="M${x} 312 V340 M${x - 14} 326 H${x + 14}" stroke="#1d2029" stroke-width="2"/>`;
+  const machine = `
+  <svg viewBox="0 0 760 560" width="760" height="560" aria-hidden="true">
+    <ellipse cx="380" cy="553" rx="372" ry="10" fill="rgba(0,0,0,.35)"/>
+    <path d="M122 296 Q124 284 140 284 H296 Q312 300 380 300 Q448 300 464 284 H620 Q636 284 638 296 L650 362 H110 Z" fill="#c4473a" stroke="#6e1f19" stroke-width="3"/>
+    <path d="M132 292 H292" stroke="#e58173" stroke-width="3" stroke-linecap="round"/><path d="M468 292 H628" stroke="#e58173" stroke-width="3" stroke-linecap="round"/>
+    ${spool(176)}${spool(584)}
+    <path d="M36 352 H724 Q738 352 740 366 L750 532 Q750 550 732 550 H28 Q10 550 10 532 L20 366 Q22 352 36 352 Z" fill="#a93a2f" stroke="#6e1f19" stroke-width="3"/>
+    <rect x="338" y="303" width="84" height="50" rx="8" fill="#1d2029" stroke="#d8cdb4" stroke-width="3"/>
+    <text x="324" y="332" text-anchor="end" font-size="14" font-weight="bold" fill="#fff">手もと</text>
+  </svg>`;
+
+  // タイトル用の小さなタイプライター
+  const typewriter = () => `
+  <svg viewBox="0 0 96 84" width="96" height="84" aria-hidden="true">
+    <rect x="24" y="3" width="48" height="40" rx="2" fill="#fffaf0"/>
+    <path d="M31 12 H60 M31 20 H65 M31 28 H52" stroke="#26262c" stroke-width="3" stroke-dasharray="5 3"/>
+    <rect x="12" y="34" width="72" height="11" rx="4" fill="#1d2029"/><rect x="5" y="36" width="8" height="7" rx="2" fill="#d8cdb4"/><rect x="83" y="36" width="8" height="7" rx="2" fill="#d8cdb4"/>
+    <path d="M17 43 H79 L91 76 Q92 81 86 81 H10 Q4 81 5 76 Z" fill="#c4473a" stroke="#6e1f19" stroke-width="2"/>
+    ${[[53, 24, 6], [62, 20, 7], [71, 16, 8]].map(([y, x, n]) => Array.from({ length: n }, (_, i) => `<circle cx="${x + i * (96 - 2 * x) / (n - 1)}" cy="${y}" r="3.4" fill="#f4efe1"/>`).join('')).join('')}
+  </svg>`;
+
+  window.CRYPTO_ART = { worker, speakers, machine, typewriter };
 })();

@@ -8,20 +8,35 @@
   const grid = (i, n, cols, pitch, y0, dy) => ({ x: rowX(i % cols, Math.min(n, cols), pitch), y: y0 + Math.floor(i / cols) * dy });
 
   const THEMES = {
+    // 保存ずみの選択をそのまま使えるように、id は前の「手紙に記入」と同じ letter
     letter: {
-      label: '手紙に記入',
-      words: { in: '届いた手紙', out: '送る手紙', load: '手紙', count: '記入' },
+      label: 'タイプライター',
+      machine: true, // 局員を出さず、js/game.js の打鍵アニメーションを使う
+      words: { in: '届いた手紙', out: '送る手紙', load: '手紙', count: '打鍵' },
       ops: {
         INBOX: { name: 'よみとる', help: '届いた手紙から次の1つを読みとって手に持つ。もう読むものがなければ仕事おわり。' },
-        OUTBOX: { name: 'かきこむ', help: '手に持っているものを、送る手紙の次のマスに書く。手は空になる。' },
+        OUTBOX: { name: 'うちこむ', help: '手に持っているものをタイプライターで打ち、送る手紙に印字する。手は空になる。' },
       },
-      first: '左の<b>届いた手紙</b>を1文字ずつ読んで、右の<b>送る手紙</b>のマスに順番に書きうつしてほしい。',
-      idle: { x: 348, y: 246 },
-      cellIn: (i) => ({ x: 73 + (i % 5) * 62, y: 134 + Math.floor(i / 5) * 64 }),
-      cellOut: (i) => ({ x: 439 + (i % 5) * 62, y: 134 + Math.floor(i / 5) * 64 }),
-      standIn: (c) => ({ x: c.x - 32, y: c.y + 22 }),
-      standOut: (c) => ({ x: c.x - 32, y: c.y + 22 }),
-      tile: (i, n) => (n > 6 ? grid(i, n, 9, 78, 312, 88) : { x: rowX(i, n, 135), y: 410 }),
+      first: '上の<b>届いた手紙</b>を1文字ずつ読んで、タイプライターで<b>送る手紙</b>に順番に打ちこんでほしい。',
+      lead: '命令ブロックを並べてタイプライターを動かし、手紙を暗号にして届けよう。',
+      hold: 'タイプライターの<b>「手もと」に1つだけ</b>物を持てます。タイルにはメモを置いておけます。',
+      extra: [
+        ['きみはここの新人「コロ」の上司だよ', 'きみにはタイプライターの係をまかせるよ'],
+        ['床の 0 番タイル', '0 番タイル'],
+        ['床の1番', '1番タイル'],
+        ['床には0〜25番に', '0〜25番のタイルには'],
+        ['床タイル', 'タイル'],
+      ],
+      top: 0,
+      idle: { x: 348, y: 303 },
+      cellIn: (i) => ({ x: 101 + i * 62, y: 62 }),
+      // 印字する位置は動かず、紙のほうが左と上へ動く。ここは紙が中央にあるときの位置
+      cellOut: (i) => ({ x: ROOM_W / 2 + ((i % 5) - 2) * 56, y: 212 + Math.floor(i / 5) * 56 }),
+      paper: (i) => ({ x: (2 - (i % 5)) * 56, y: -Math.floor(i / 5) * 56 }),
+      standIn: () => ({ x: 348, y: 303 }),
+      standOut: () => ({ x: 348, y: 303 }),
+      tileHalf: (n) => (n > 6 ? { w: 37, h: 17 } : { w: 38, h: 30 }),
+      tile: (i, n) => (n > 6 ? grid(i, n, 9, 78, 374, 37) : { x: rowX(i, n, 130), y: 392 }),
     },
     tape: {
       label: '電信テープ',
@@ -56,12 +71,14 @@
     },
   };
   const DEFAULT = 'letter';
+  const tileHalf = (id, n) => (THEMES[id].tileHalf ? THEMES[id].tileHalf(n) : n > 6 ? { w: 30, h: 30 } : { w: 42, h: 42 });
 
   // 共通の説明文（levels.js / vm.js）を、テーマのことばに置きかえる
   function words(id, text) {
     const t = THEMES[id];
     const w = t.words;
     return [
+      ...(t.extra || []),
       ['左の<b>受付ベルト</b>から文字がひとつずつ届く。それを右の<b>発送ベルト</b>へ順番に運んでほしい。', t.first],
       ['受付から1文字とって手に持つ（受付が空なら仕事おわり）', `${w.in}の次の1文字を手に持つ（もう文字がなければ仕事おわり）`],
       ['手に持っているものを発送へ', `手に持っているものを${w.out}へ`],
@@ -77,5 +94,5 @@
     ].reduce((s, [from, to]) => s.split(from).join(to), String(text));
   }
 
-  window.CRYPTO_THEMES = { THEMES, DEFAULT, words };
+  window.CRYPTO_THEMES = { THEMES, DEFAULT, tileHalf, words };
 })();
