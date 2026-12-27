@@ -120,24 +120,15 @@
   }
 
   // ───── 作業室 ─────
-  let vm = null; // 表示中の状態
+  const tw = window.Typewriter($('#room'), item);
+  const readCount = (st) => stage.inbox.length - st.inbox.length;
   function resetRoom() {
     const st = E.createRunner(stage, ed.graph(), stage.inbox).st;
-    vm = st;
-    $('#sprite-svg').innerHTML = ART.worker();
-    $('#sprite').className = 'sprite mid';
-    $('#carry').innerHTML = '';
-    $('#bubble').className = 'bubble';
+    tw.load({ inbox: stage.inbox, expected: st.expected, mode: stage.mode });
     $('#stat-steps').textContent = '–';
-    drawRoom(st);
+    drawVars(st);
   }
-  function drawRoom(st) {
-    const read = stage.inbox.length - st.inbox.length;
-    const cell = (v, cls) => `<div class="cell ${cls}">${item(v, stage.mode)}</div>`;
-    $('#inbox').classList.toggle('long', stage.inbox.length > 10);
-    $('#outbox').classList.toggle('long', st.expected.length > 10);
-    $('#inbox').innerHTML = stage.inbox.map((v, i) => cell(v, i < read ? 'read' : i === read ? 'next' : '')).join('');
-    $('#outbox').innerHTML = st.expected.map((v, i) => (i < st.outbox.length ? cell(st.outbox[i], '') : cell(v, 'ghost'))).join('');
+  function drawVars(st) {
     let html = stage.vars.map((v) => `<div class="var" data-var="${esc(v.name)}"><span>${esc(v.name)}</span>${fmtItem(st.vars[v.name], stage.mode)}</div>`).join('');
     if (stage.list) {
       html += `<div class="listmon"><span>${esc(stage.list.name)}</span><div>${stage.list.values.map((v, k) => `<i><small>${E.LETTERS[k]}</small>${E.LETTERS[v]}</i>`).join('')}</div></div>`;
@@ -146,23 +137,17 @@
     $('#vars').hidden = !html;
   }
 
-  function say(text, cls = '') {
-    const b = $('#bubble');
-    b.textContent = text;
-    b.className = 'bubble on ' + cls;
-  }
+  const say = (text, cls) => tw.say(text, cls);
 
   function animate(ev, st) {
-    const sp = $('#sprite');
-    $('#bubble').className = 'bubble';
+    const ms = DELAY[$('#speed').value - 1] * 0.8;
+    say('');
     switch (ev.kind) {
       case 'take':
-        sp.className = 'sprite left';
-        $('#carry').innerHTML = item(ev.value, stage.mode);
+        tw.read(ev.value, readCount(st), st.outbox, ms);
         break;
       case 'send':
-        sp.className = 'sprite right';
-        $('#carry').innerHTML = '';
+        tw.type(ev.value, readCount(st), st.outbox, ms);
         break;
       case 'set': {
         const el = $(`#vars .var[data-var="${CSS.escape(ev.name)}"]`);
@@ -173,12 +158,12 @@
         say(ev.value ? 'はい！' : 'いいえ');
         break;
       case 'empty':
-        sp.className = 'sprite left';
-        say('全部読んだよ');
+        tw.hold(null);
+        say('全部読みました');
         break;
       default:
     }
-    drawRoom(st);
+    drawVars(st);
     if (ev.kind === 'set') {
       const el = $(`#vars .var[data-var="${CSS.escape(ev.name)}"]`);
       if (el) el.classList.add('flash');
@@ -251,7 +236,8 @@
 
   function fail(ev) {
     setPlaying(false);
-    if (ev.wrong !== undefined) $('#carry').innerHTML = item(ev.wrong, stage.mode, 'bad');
+    if (ev.wrong !== undefined) tw.hold(ev.wrong, true);
+    tw.shake();
     say('あれっ？', 'bad');
     ed.showRun({ error: ev.id || null, values: runner ? runner.st.out : {} });
     if (ev.id) ed.focusNode(ev.id);
@@ -261,8 +247,8 @@
   function win() {
     setPlaying(false);
     const st = runner.st;
-    drawRoom(st);
-    $('#sprite').className = 'sprite mid';
+    tw.draw(readCount(st), st.outbox);
+    drawVars(st);
     // 確認テスト：ランダムな手紙（鍵が変わるステージもある）で試す
     const graph = ed.graph();
     for (let k = 0; k < 8; k++) {
@@ -427,8 +413,8 @@
     if (ev.key === 'Escape') { closeModal(); }
   });
 
-  $('#brand-mark').innerHTML = ART.worker();
-  $('#select-art').innerHTML = ART.worker();
+  $('#brand-mark').innerHTML = ART.typewriter();
+  $('#select-art').innerHTML = ART.typewriter();
   const first = Math.min(save.last || 0, STAGES.length - 1);
   openStage(unlocked(first) ? first : 0, false);
   if (!Object.keys(save.best).length && !save.seen[STAGES[0].id]) showSelect();

@@ -54,6 +54,7 @@ Scratch 風のブロックで遊べる別バージョンが `scratch/` にあり
 - `js/vm.js` … 命令の実行エンジン
 - `js/themes.js` … 見た目ごとの配置・ことば
 - `js/art.js` … キャラクターとタイプライターの SVG
+- `js/typewriter.js` / `js/typewriter.css` … ブロック版とノード版で共通のタイプライター
 - `js/game.js` … エディタ・アニメーション・進行
 - `tests/solutions.js` … 模範解答で全ステージが解けるかの確認（`node tests/solutions.js`）
 - `tests/themes.js` … 見た目ごとの配置とことばの確認（`node tests/themes.js`）

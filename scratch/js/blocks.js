@@ -57,9 +57,9 @@
 
   const json = [
     { type: 'when_flag', message0: '%1 が押されたとき', args0: [{ type: 'field_image', src: FLAG, width: 24, height: 24, alt: '緑の旗' }], nextStatement: null, style: 'event_blocks', tooltip: '緑の旗をクリックすると、この下のブロックが上から順に動く' },
-    { type: 'send', message0: '%1 を送る手紙に書く', args0: [{ type: 'input_value', name: 'VALUE' }], previousStatement: null, nextStatement: null, style: 'post_blocks', tooltip: '値を送る手紙の次のマスに書く。お手本とちがう値を書くとやり直し' },
+    { type: 'send', message0: '%1 を送る手紙に打つ', args0: [{ type: 'input_value', name: 'VALUE' }], previousStatement: null, nextStatement: null, style: 'post_blocks', tooltip: '値を送る手紙の次のマスに打つ。お手本とちがう値を書くとやり直し' },
     { type: 'inbox_empty', message0: '全部読んだ', output: 'Boolean', style: 'post_blocks', tooltip: '届いた手紙に読むものが残っていなければ「はい」' },
-    { type: 'say', message0: '%1 と言う', args0: [{ type: 'input_value', name: 'VALUE' }], previousStatement: null, nextStatement: null, style: 'looks_blocks', tooltip: 'コロが値をしゃべる（手数には数えない）。調べものに便利' },
+    { type: 'say', message0: '%1 と言う', args0: [{ type: 'input_value', name: 'VALUE' }], previousStatement: null, nextStatement: null, style: 'looks_blocks', tooltip: '値をふきだしに出す（手数には数えない）。調べものに便利' },
     { type: 'forever', message0: 'ずっと %1 %2', args0: [{ type: 'input_dummy' }, { type: 'input_statement', name: 'SUBSTACK' }], previousStatement: null, style: 'control_blocks', tooltip: '中のブロックをくりかえす。全部読んだら仕事おわり' },
     { type: 'repeat', message0: '%1 回くりかえす %2 %3', args0: [{ type: 'input_value', name: 'TIMES' }, { type: 'input_dummy' }, { type: 'input_statement', name: 'SUBSTACK' }], previousStatement: null, nextStatement: null, style: 'control_blocks', tooltip: '決まった回数だけくりかえす' },
     { type: 'repeat_until', message0: '%1 まで繰り返す %2 %3', args0: [{ type: 'input_value', name: 'COND', check: 'Boolean' }, { type: 'input_dummy' }, { type: 'input_statement', name: 'SUBSTACK' }], previousStatement: null, nextStatement: null, style: 'control_blocks', tooltip: '条件が「はい」になるまでくりかえす' },

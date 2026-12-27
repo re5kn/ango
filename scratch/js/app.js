@@ -125,22 +125,11 @@
   function updateCount() { $('#stat-blocks').textContent = blockCount(); }
 
   // ───── ステージ（右の舞台） ─────
-  const HOME = 240;
-  // 手紙の i 番目のマスの真下（1行5マス）
-  const inX = (i) => 45 + (Math.max(0, i) % 5) * 42;
-  const outX = (i) => 267 + (Math.max(0, i) % 5) * 42;
-  let spriteX = HOME;
-  $('#sprite-svg').innerHTML = ART.worker();
-  $('#brand-mark').innerHTML = ART.worker();
-  $('#select-art').innerHTML = ART.worker();
-
-  function renderLetters(st) {
-    const read = st ? stage.inbox.length - st.inbox.length : 0;
-    const out = st ? st.outbox : [];
-    const cell = (v, cls) => `<div class="cell ${cls}">${itemHTML(v, stage.mode)}</div>`;
-    $('#inbox').innerHTML = stage.inbox.map((v, i) => cell(v, i < read ? 'read' : i === read ? 'next' : '')).join('');
-    $('#outbox').innerHTML = stage.solve(stage.inbox, E.baseTiles(stage)).map((v, i) => (i < out.length ? cell(out[i], '') : cell(v, 'ghost'))).join('');
-  }
+  $('#brand-mark').innerHTML = ART.typewriter();
+  $('#select-art').innerHTML = ART.typewriter();
+  const tw = window.Typewriter($('#stage'), (v, mode) => itemHTML(v, mode));
+  tw.panel.innerHTML = '<div class="monitors" id="monitors"></div><div class="listmon" id="listmon"></div>';
+  const readCount = (st) => stage.inbox.length - st.inbox.length;
 
   function renderMonitors(st) {
     const vals = st ? st.vars : E.createState(stage, stage.inbox).vars;
@@ -149,7 +138,7 @@
     const lm = $('#listmon');
     if (stage.list) {
       lm.style.display = '';
-      lm.innerHTML = `<div class="lm-h">${esc(stage.list.name)}</div><div class="lm-rows">${stage.list.values.map((v, i) => `<div class="lm-r"><i>${i}</i><span>${E.LETTERS[i]}→</span><b>${esc(fmt(v))}</b></div>`).join('')}</div><div class="lm-f">長さ ${stage.list.values.length}</div>`;
+      lm.innerHTML = `<div class="lm-h">${esc(stage.list.name)}（長さ ${stage.list.values.length}）</div><div class="lm-rows">${stage.list.values.map((v, i) => `<div class="lm-r"><i>${i} ${E.LETTERS[i]}</i><b>${esc(fmt(v))}</b></div>`).join('')}</div>`;
     } else {
       lm.style.display = 'none';
       lm.innerHTML = '';
@@ -165,52 +154,9 @@
     m.classList.add('flash');
   }
 
-  function placeSprite(x, ms) {
-    const sp = $('#sprite');
-    sp.style.transitionDuration = `${ms || 0}ms`;
-    sp.style.left = `${x - 36}px`;
-    sp.classList.toggle('walking', !!ms && x !== spriteX);
-    if (x !== spriteX) sp.classList.toggle('face-left', x < spriteX);
-    spriteX = x;
-  }
-
-  async function walkTo(x) {
-    if (x === spriteX) return;
-    const ms = Math.round(Math.abs(x - spriteX) * 2.2 * speedF());
-    placeSprite(x, ms);
-    await sleep(ms);
-    $('#sprite').classList.remove('walking');
-  }
-
-  function carry(v) {
-    const c = $('#carry');
-    c.innerHTML = v === null || v === undefined ? '' : itemHTML(v, stage.mode, 'small');
-  }
-
-  let bubbleTimer = 0;
-  function bubble(text, kind) {
-    const b = $('#bubble');
-    clearTimeout(bubbleTimer);
-    if (!text) { b.className = 'bubble'; return; }
-    b.textContent = text;
-    b.className = `bubble show ${kind || ''}`;
-  }
-
-  function fitStage() {
-    const box = $('#stage-box');
-    const s = Math.min(1.25, box.clientWidth / 480);
-    $('#stage').style.transform = `scale(${s})`;
-    box.style.height = `${360 * s}px`;
-  }
-  new ResizeObserver(fitStage).observe($('#stage-box'));
-
   function resetStageView() {
-    renderLetters(null);
+    tw.load({ inbox: stage.inbox, expected: stage.solve(stage.inbox, E.baseTiles(stage)), mode: stage.mode });
     renderMonitors(null);
-    carry(null);
-    bubble('');
-    placeSprite(HOME, 0);
-    $('#sprite').classList.remove('face-left');
   }
 
   // ───── 実行 ─────
@@ -263,7 +209,7 @@
     runner = E.createRunner(stage, wsJSON(), stage.inbox, null);
     if (runner.st.status === 'error') {
       setStatus(runner.st.message, 'err');
-      bubble('旗のブロックがないよ', 'err');
+      tw.say('旗のブロックがありません', 'bad');
       runner = null;
       return false;
     }
@@ -277,40 +223,31 @@
     $('#stat-steps').textContent = st.steps;
     switch (ev.kind) {
       case 'take':
-        bubble('');
-        await walkTo(inX(stage.inbox.length - st.inbox.length - 1));
+        tw.say('');
+        await tw.read(ev.value, readCount(st), st.outbox, 420 * f);
         if (my !== runId) return;
-        renderLetters(st);
-        carry(ev.value);
         await sleep(160 * f);
         if (my !== runId) return;
-        carry(null);
         setMonitor(ev.name, ev.value);
         await sleep(120 * f);
         return;
       case 'send':
-        bubble('');
-        carry(ev.value);
-        await walkTo(outX(st.outbox.length - 1));
+        tw.say('');
+        await tw.type(ev.value, readCount(st), st.outbox, 420 * f);
         if (my !== runId) return;
-        carry(null);
-        renderLetters(st);
-        await sleep(120 * f);
+        await sleep(240 * f);
         return;
       case 'set':
         setMonitor(ev.name, ev.value);
-        $('#sprite').classList.remove('hop');
-        void $('#sprite').offsetWidth;
-        $('#sprite').classList.add('hop');
         await sleep(260 * f);
         return;
       case 'say':
-        bubble(ev.text);
+        tw.say(ev.text);
         await sleep(Math.max(500, 900 * f));
         return;
       case 'empty':
-        await walkTo(inX(stage.inbox.length - st.inbox.length - 1));
-        bubble('全部読んだよ！');
+        tw.hold(null);
+        tw.say('全部読みました');
         return;
       case 'loop':
         await sleep(70 * f);
@@ -325,17 +262,16 @@
     if (ev.kind === 'error') {
       clearMarks();
       if (ev.id) mark(ev.id, 'hp-error');
-      if (ev.wrong !== undefined) carry(ev.wrong);
-      $('#sprite').classList.add('shake');
-      setTimeout(() => $('#sprite').classList.remove('shake'), 500);
-      bubble('あれれ？', 'err');
+      if (ev.wrong !== undefined) tw.hold(ev.wrong, true);
+      tw.shake();
+      tw.say('あれれ？', 'bad');
       setStatus(ev.message, 'err');
       runner = null;
       return;
     }
     // 見本どおりに送れた → ほかの手紙でも確かめる
     clearMarks();
-    bubble('できた！');
+    tw.say('できた！', 'ok');
     const st = runner.st;
     runner = null;
     setStatus('見本どおり送れました。ほかの手紙でも確かめています…', 'ok');
@@ -468,7 +404,7 @@
         <li>左の<b>カテゴリ</b>（イベント・郵便・制御…）をクリックすると、ブロックが出てきます。</li>
         <li>ブロックをコードエリアへドラッグして、<b>「🏳 が押されたとき」の下にくっつけ</b>ます。丸い穴には値のブロックを、六角形の穴には条件のブロックをはめこみます。</li>
         <li>舞台の上の<b>緑の旗</b>で実行。「1つ進める」で1ブロックずつ動かせます。赤いボタンで止まります。</li>
-        <li>届いた手紙を読んで、お手本どおりに送る手紙へ書けたらクリア。<b>ほかのランダムな手紙でも</b>正しく動くか自動で確かめます。</li>
+        <li>届いた手紙を読んで、お手本どおりに送る手紙へ打てたらクリア。<b>ほかのランダムな手紙でも</b>正しく動くか自動で確かめます。</li>
         <li>ブロック数と手数が目標以下なら ★ がもらえます。</li>
       </ol>
       <h3>ルール</h3>
@@ -589,7 +525,6 @@
     const i = STAGES.findIndex((s) => s.id === want);
     startStage(i >= 0 ? i : 0, i < 0);
     if (i < 0) showSelect(); // はじめての人はステージ一覧から
-    fitStage();
   }
   const hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});

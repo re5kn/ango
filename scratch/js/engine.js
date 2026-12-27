@@ -84,7 +84,7 @@
 
   const NAMES = {
     take: '届いた手紙から1つ読む',
-    send: '送る手紙に書く',
+    send: '送る手紙に打つ',
     say: '言う',
     var_set: 'にする',
     var_change: 'ずつ変える',

@@ -1,0 +1,68 @@
+/* ブロック版・ノード版で共通のタイプライター（js/typewriter.js）。幅 480 で組み、置き場所の幅に合わせて拡大・縮小する。
+   印字位置は動かず、紙とローラー（--dx, --dy）が動く。重なりは ローラー < 紙 < 本体 < 届いた手紙 */
+.tw-fit { position: relative; width: 100%; overflow: hidden; }
+.tw { position: absolute; left: 0; top: 0; width: 480px; transform-origin: 0 0; overflow: hidden; color: #26262c; --red: #c4473a; --red-d: #6e1f19; --type: "Special Elite", ui-monospace, "Courier New", monospace; }
+.tw .item { width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1; }
+.tw .item b { font: 400 20px/1.05 var(--type); color: #26262c; }
+.tw .item small { display: block; font: 9px/1 ui-monospace, monospace; color: #6a5638; }
+
+.tw-in, .tw-paper { position: absolute; background: #fffaf0; border-radius: 2px; box-shadow: 0 3px 8px rgba(0, 0, 0, .3); }
+.tw-in { left: 8px; right: 8px; top: 6px; height: 72px; padding: 7px 8px 0; z-index: 4; }
+.tw-in::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: repeating-linear-gradient(115deg, #cf4a4a 0 10px, #fffaf0 10px 16px, #3f69b0 16px 26px, #fffaf0 26px 32px); }
+.tw-in > span, .tw-paper > span { display: block; font-size: 11px; line-height: 14px; font-weight: 700; color: #6a5638; }
+.tw-in .tw-cells { display: grid; grid-template-columns: repeat(10, 42px); gap: 2px; margin-top: 2px; }
+.tw-in .cell { position: relative; height: 40px; border: 1px solid #d99a8b; }
+.tw-in .item b { font: 600 21px/1.05 "Klee One", sans-serif; color: #27406f; }
+.tw-in .cell.next { background: #ffeeb0; }
+.tw-in .cell.read .item { opacity: .35; }
+.tw-in .cell.read::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; border-top: 2px solid #cf4a4a; transform: rotate(-24deg); opacity: .6; }
+.tw-in.long { padding-top: 5px; }
+.tw-in.long > span { line-height: 12px; }
+.tw-in.long .tw-cells { grid-template-columns: repeat(11, 39px); margin-top: 0; }
+.tw-in.long .cell { height: 25px; }
+.tw-in.long .item { flex-direction: row; gap: 2px; }
+.tw-in.long .item b { font-size: 16px; }
+.tw-in.long .item small { font-size: 8px; }
+
+.tw-platen, .tw-paper { transition: transform var(--feed, 0ms) ease-out; }
+.tw-platen { position: absolute; left: 116px; width: 248px; top: 123px; height: 34px; border-radius: 6px; background: linear-gradient(#4a4f5e, #1d2029 45%, #12141b); transform: translateX(var(--dx, 0)); }
+.tw-platen::before, .tw-platen::after { content: ""; position: absolute; top: 6px; width: 12px; height: 22px; border-radius: 4px; background: repeating-linear-gradient(#d8cdb4 0 2px, #a89c80 2px 4px); }
+.tw-platen::before { left: -12px; }
+.tw-platen::after { right: -12px; }
+.tw-paper { left: 132px; width: 216px; top: 90px; min-height: 142px; padding: 4px 8px 60px; transform: translate(var(--dx, 0), var(--dy, 0)); }
+.tw-paper .tw-cells { display: grid; grid-template-columns: repeat(5, 40px); margin-top: 14px; }
+.tw-paper .cell { height: 36px; }
+.tw-paper .cell.ghost .item { opacity: .25; }
+.tw-strike { position: absolute; left: 219px; top: 121px; width: 42px; height: 38px; border: 2px solid var(--red); border-top-color: transparent; border-radius: 5px; }
+.tw-bar { position: absolute; left: 237px; top: 140px; width: 6px; height: 72px; background: linear-gradient(90deg, #8d93a3, #d9dde6, #8d93a3); transform-origin: 50% 100%; opacity: 0; }
+.tw-bar::before { content: ""; position: absolute; left: -6px; top: -9px; width: 18px; height: 19px; border-radius: 3px; background: #aeb4c2; border: 2px solid #5a6070; }
+
+.tw-top { position: absolute; left: 42px; right: 42px; top: 192px; height: 56px; background: var(--red); border: 2px solid var(--red-d); border-radius: 12px 12px 0 0; box-shadow: inset 0 3px 0 #e58173; }
+.tw-top::before, .tw-top::after { content: ""; position: absolute; top: 9px; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(#d8cdb4 0 3px, #3a3f4d 4px 8px, #1d2029 9px); }
+.tw-top::before { left: 44px; }
+.tw-top::after { right: 44px; }
+.tw-slot { position: absolute; left: 210px; top: 198px; width: 60px; height: 36px; border-radius: 6px; background: #1d2029; border: 2px solid #d8cdb4; padding: 2px 9px; z-index: 3; }
+.tw-slot .item { background: #fffaf0; border-radius: 3px; }
+.tw-slot .item b { font-size: 17px; }
+.tw-slot.bad .item { background: #ffd0cc; }
+.tw-slot.shake { animation: tw-shake .4s; }
+@keyframes tw-shake { 25% { translate: -5px 0; } 75% { translate: 5px 0; } }
+.tw-hold { position: absolute; right: 278px; top: 208px; font-size: 12px; line-height: 16px; font-weight: 800; color: #fff; z-index: 3; }
+.tw-deck { position: relative; margin: 236px 6px 4px; padding: 8px 10px 9px; background: #a93a2f; border: 2px solid var(--red-d); border-radius: 12px; z-index: 2; }
+.tw-keys { display: grid; gap: 4px; justify-items: center; }
+.tw-keys div { display: flex; gap: 9px; }
+.tw-keys span { width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; background: #1d2029; color: #f4efe1; border: 2px solid #d8cdb4; box-shadow: 0 2px 0 var(--red-d); font: 400 13px/1 var(--type); }
+.tw-keys.digits { gap: 7px; }
+.tw-keys.digits div { gap: 16px; }
+.tw-keys.digits span { width: 40px; height: 40px; font-size: 18px; }
+.tw-keys .down { background: #f0b54a; color: #1d2029; transform: translateY(2px); box-shadow: none; }
+
+.tw-say { position: absolute; left: 280px; top: 198px; max-width: 190px; min-height: 34px; padding: 6px 11px; border-radius: 10px; background: #fff; border: 2px solid #c3cfe3; color: #26262c; font-size: 13px; line-height: 18px; font-weight: 800; overflow-wrap: anywhere; z-index: 5; display: none; }
+.tw-say.on { display: block; }
+.tw-say::before { content: ""; position: absolute; left: -8px; top: 9px; border: 6px solid transparent; border-right-color: #c3cfe3; border-left: 0; }
+.tw-say.bad { border-color: #e5484d; color: #b3262b; }
+.tw-say.ok { background: #d4f7e2; }
+.tw-fly { position: absolute; left: 0; top: 0; width: 40px; height: 32px; background: #fffaf0; border-radius: 4px; box-shadow: 0 3px 6px rgba(0, 0, 0, .35); z-index: 6; }
+@media (prefers-reduced-motion: reduce) {
+  .tw * { animation: none !important; transition: none !important; }
+}
