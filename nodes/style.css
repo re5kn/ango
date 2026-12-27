@@ -150,12 +150,21 @@ body.running .gb { opacity: .5; }
 .speed { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink2); }
 .speed input { width: 76px; accent-color: var(--accent); }
 
-.room { position: relative; display: grid; grid-template-columns: 64px 1fr 64px; height: 260px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(#3a3242 0 48%, #4c3a2c 48% 50%, #6b4d35 50%); flex: none; }
-.belt { background: repeating-linear-gradient(0deg, #2a2d33 0 14px, #33373e 14px 28px); display: flex; flex-direction: column; align-items: center; border-right: 2px solid #15171c; }
-.belt.out { border-right: 0; border-left: 2px solid #15171c; }
-.belt-label { font-size: 11px; font-weight: 800; background: #15171c; width: 100%; text-align: center; padding: 2px 0; color: var(--ink2); }
-.belt-items { flex: 1; display: flex; flex-direction: column; gap: 3px; padding: 6px 0; overflow: hidden; align-items: center; }
-.belt.out .belt-items { flex-direction: column-reverse; justify-content: flex-start; }
+.room { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 92px 1fr; gap: 6px; padding: 6px; height: 280px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(#3a3242 0 48%, #4c3a2c 48% 50%, #6b4d35 50%); flex: none; }
+/* 手紙：マス目に1文字ずつ */
+.letter { position: relative; padding: 6px 7px; background: #fffaf0; border-radius: 3px; box-shadow: 0 3px 8px rgba(0, 0, 0, .3); }
+.letter.out::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: repeating-linear-gradient(115deg, #cf4a4a 0 10px, #fffaf0 10px 16px, #3f69b0 16px 26px, #fffaf0 26px 32px); }
+.letter > span { display: block; font: 600 12px/1.2 "Klee One", var(--font, sans-serif); color: #6a5638; margin-bottom: 3px; }
+.cells { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+.cell { position: relative; height: 31px; border: 1px solid #d99a8b; }
+.cell .item { width: 100%; height: 100%; min-height: 0; background: none; border: 0; box-shadow: none; flex-direction: column; gap: 0; font-family: "Klee One", var(--font, sans-serif); }
+.cell .item b { font-size: 16px; line-height: 1.05; color: #27406f; }
+#outbox .item b { color: #26262c; }
+.cell .item small { font-size: 9px; line-height: 1; color: #6a5638; }
+.cell.next { background: #ffeeb0; }
+.cell.read .item { opacity: .35; }
+.cell.read::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; border-top: 2px solid #cf4a4a; transform: rotate(-24deg); opacity: .6; }
+.cell.ghost .item { opacity: .25; }
 .item { width: 46px; min-height: 25px; flex: none; border-radius: 5px; background: #f5ecd5; color: #2a2116; border: 2px solid #b99e6a; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; box-shadow: 0 2px 0 rgba(0,0,0,.35); }
 .item b { font-size: 14px; }
 .item small { font-size: 9px; color: #6d5a3a; font-family: ui-monospace, monospace; }
@@ -163,10 +172,10 @@ body.running .gb { opacity: .5; }
 .item.mini { width: auto; min-width: 22px; min-height: 22px; padding: 0 4px; border-width: 1px; box-shadow: none; }
 .item.mini b { font-size: 12px; }
 .item.mini small { display: none; }
-.floor { position: relative; }
+.floor { position: relative; grid-column: 1 / -1; }
 .sprite { position: absolute; bottom: 14px; width: 64px; height: 80px; transition: left .25s ease; left: calc(50% - 32px); }
-.sprite.left { left: 4px; }
-.sprite.right { left: calc(100% - 68px); }
+.sprite.left { left: calc(25% - 32px); }
+.sprite.right { left: calc(75% - 32px); }
 .carry { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); }
 .bubble { position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); background: #fff; color: #222; font-size: 12px; font-weight: 800; border-radius: 8px; padding: 2px 8px; white-space: nowrap; display: none; }
 .bubble.on { display: block; }
@@ -189,7 +198,7 @@ body.running .gb { opacity: .5; }
 .mission-body { flex: 1; }
 .mission-body h2 { font-size: 15px; }
 .smp { display: flex; gap: 6px; align-items: flex-start; margin-top: 4px; font-size: 11px; color: var(--ink2); }
-.smp > span { flex: none; width: 28px; padding-top: 3px; }
+.smp > span { flex: none; width: 38px; padding-top: 3px; }
 .smp > div { display: flex; flex-wrap: wrap; gap: 3px; }
 .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 .stat { background: var(--panel2); border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; }

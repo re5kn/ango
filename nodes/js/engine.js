@@ -20,8 +20,8 @@
 
   const DEFS = {
     start: { title: '仕事はじめ', cat: 'event', ins: [], outs: [X('then')], help: 'ここから実行がはじまる' },
-    take: { title: '受付から取る', cat: 'post', ins: [X('in')], outs: [X('then'), N('value', '値')], help: '受付から1つ取る。受付が空なら仕事おわり' },
-    send: { title: '発送する', cat: 'post', ins: [X('in'), N('value', '値')], outs: [X('then')], help: '値を発送ベルトへ送る' },
+    take: { title: '1つ読みとる', cat: 'post', ins: [X('in')], outs: [X('then'), N('value', '値')], help: '届いた手紙から次の1つを読む。もう読むものがなければ仕事おわり' },
+    send: { title: '書きこむ', cat: 'post', ins: [X('in'), N('value', '値')], outs: [X('then')], help: '値を送る手紙の次のマスに書く' },
     set: { title: 'セット', cat: 'var', hasVar: true, ins: [X('in'), N('value', '値')], outs: [X('then'), N('value', '')], help: '変数に値を入れる' },
     get: { title: '', cat: 'var', hasVar: true, pure: true, compact: true, ins: [], outs: [N('value', '')], help: '変数の値を取り出す' },
     while: {
@@ -44,7 +44,7 @@
     lt: bin('より小さい', '<', 'bool'),
     gt: bin('より大きい', '>', 'bool'),
     not: { title: 'でない', sym: 'NOT', cat: 'logic', pure: true, compact: true, ins: [B('a')], outs: [B('out')] },
-    empty: { title: '受付が空？', cat: 'post', pure: true, ins: [], outs: [B('out', '')], help: '受付に何も残っていなければ「はい」' },
+    empty: { title: '全部読んだ？', cat: 'post', pure: true, ins: [], outs: [B('out', '')], help: '届いた手紙に読むものが残っていなければ「はい」' },
     list: { title: '換字表', cat: 'var', pure: true, ins: [N('index', '番号')], outs: [N('value', '')], help: '換字表の その番号の文字' },
   };
 
@@ -333,7 +333,7 @@
     return r.st;
   }
 
-  // 古い記録の「ずっとくりかえす」を「While Loop ＋ 受付が空？ ＋ NOT」に置きかえる
+  // 古い記録の「ずっとくりかえす」を「While Loop ＋ 全部読んだ？ ＋ NOT」に置きかえる
   function migrate(graph) {
     const g = JSON.parse(JSON.stringify(graph));
     const ids = new Set(g.nodes.map((n) => n.id));

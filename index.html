@@ -4,7 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ヒミツ郵便局 〜暗号のおしごと〜</title>
-  <meta name="claude:search" content="暗号のしくみを学べるプログラミングパズルゲーム。命令ブロックを並べて郵便局の局員キャラを動かし、受付の文字や数を暗号化・復号して発送する。シーザー暗号、XOR、ワンタイムパッドなどの共通鍵暗号から、RSA、デジタル署名、ディフィー・ヘルマン鍵交換などの公開鍵暗号まで全11ステージ。ビジュアルプログラミング、ザカトロニクス系パズル。">
+  <meta name="claude:search" content="暗号のしくみを学べるプログラミングパズルゲーム。命令ブロックを並べて郵便局の局員キャラを動かし、届いた手紙の文字や数を暗号化・復号して、送る手紙に1文字ずつ書きこむ。見た目は手紙・電信テープ・トーク画面から選べる。シーザー暗号、XOR、ワンタイムパッドなどの共通鍵暗号から、RSA、デジタル署名、ディフィー・ヘルマン鍵交換などの公開鍵暗号まで全20ステージ。ビジュアルプログラミング、ザカトロニクス系パズル。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -21,6 +24,7 @@
     <footer class="select-foot">
       <button id="btn-notes" class="btn">📒 暗号ノート</button>
       <button id="btn-help-top" class="btn">❓ 命令の説明</button>
+      <label class="theme-pick">見た目 <select class="theme-select"></select></label>
       <label class="unlock"><input type="checkbox" id="chk-unlock"> すべてのステージを開く</label>
       <button id="btn-reset-save" class="btn ghost small">記録を消す</button>
     </footer>
@@ -32,6 +36,7 @@
       <button id="btn-back" class="btn small">← ステージ選択</button>
       <div class="lvl-title"><span id="lvl-chapter"></span><b id="lvl-name"></b></div>
       <div class="lvl-goal" id="lvl-goal"></div>
+      <label class="theme-pick">見た目 <select class="theme-select"></select></label>
       <button id="btn-intro" class="btn small">📜 説明</button>
       <button id="btn-help" class="btn small">❓ 命令</button>
     </header>
@@ -44,8 +49,10 @@
             <div class="pipe"></div>
             <div class="window" id="eve-window" title="だれかがのぞいている…"></div>
           </div>
-          <div class="belt in"><span class="belt-label">受付</span><div class="belt-items" id="inbox"></div></div>
-          <div class="belt out"><span class="belt-label">発送</span><div class="belt-items" id="outbox"></div></div>
+          <div class="sheet in"><span class="sheet-label" id="label-in"></span></div>
+          <div class="sheet out"><span class="sheet-label" id="label-out"></span></div>
+          <div id="inbox"></div>
+          <div id="outbox"></div>
           <div id="tiles"></div>
           <div class="worker" id="worker">
             <div class="hand" id="hand"></div>
@@ -82,6 +89,7 @@
   <script src="js/levels.js"></script>
   <script src="js/vm.js"></script>
   <script src="js/art.js"></script>
+  <script src="js/themes.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

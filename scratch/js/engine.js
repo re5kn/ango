@@ -83,8 +83,8 @@
   }
 
   const NAMES = {
-    take: '受付から1つ取る',
-    send: '発送する',
+    take: '届いた手紙から1つ読む',
+    send: '送る手紙に書く',
     say: '言う',
     var_set: 'にする',
     var_change: 'ずつ変える',
