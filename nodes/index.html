@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ヒミツ郵便局 ノード版</title>
-  <meta name="claude:search" content="暗号のしくみを学べるノードベースのプログラミングゲーム。ノードを実行線とデータ線でつないで郵便局の局員コロを動かし、届いた手紙の文字や数を暗号化・復号して、送る手紙に1文字ずつ書く。シーザー暗号やXORから、RSA、デジタル署名、ディフィー・ヘルマン鍵交換まで全20ステージ。">
+  <meta name="claude:search" content="暗号のしくみを学べるノードベースのプログラミングゲーム。ノードを実行線とデータ線でつないで郵便局の局員コロを動かし、届いた手紙の文字や数を暗号化・復号して、送る手紙に1文字ずつ書く。シーザー暗号やXORから、RSA、デジタル署名、ディフィー・ヘルマン鍵交換まで。追加の章では、ヒル暗号などの古典暗号、パリティやMACなどのビットと見はり、素因数分解や離散対数などの数の計算もあり、全50ステージ。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
@@ -84,7 +84,7 @@
         <div class="select-art" id="select-art"></div>
         <div>
           <h1>ヒミツ郵便局 <small>ノード版</small></h1>
-          <p>ノードを線でつないで局員コロを動かし、手紙を暗号にして届けよう。共通鍵暗号から公開鍵暗号まで、20のおしごとがあります。</p>
+          <p>ノードを線でつないで局員コロを動かし、手紙を暗号にして届けよう。共通鍵暗号から公開鍵暗号、そして暗号を支える数の計算まで、50のおしごとがあります。</p>
         </div>
       </div>
       <div id="chapters"></div>
@@ -103,6 +103,7 @@
   <script src="../js/art.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/stages.js"></script>
+  <script src="js/stages-more.js"></script>
   <script src="js/editor.js"></script>
   <script src="js/app.js"></script>
 </body>

@@ -134,6 +134,8 @@
   function drawRoom(st) {
     const read = stage.inbox.length - st.inbox.length;
     const cell = (v, cls) => `<div class="cell ${cls}">${item(v, stage.mode)}</div>`;
+    $('#inbox').classList.toggle('long', stage.inbox.length > 10);
+    $('#outbox').classList.toggle('long', st.expected.length > 10);
     $('#inbox').innerHTML = stage.inbox.map((v, i) => cell(v, i < read ? 'read' : i === read ? 'next' : '')).join('');
     $('#outbox').innerHTML = st.expected.map((v, i) => (i < st.outbox.length ? cell(st.outbox[i], '') : cell(v, 'ghost'))).join('');
     let html = stage.vars.map((v) => `<div class="var" data-var="${esc(v.name)}"><span>${esc(v.name)}</span>${fmtItem(st.vars[v.name], stage.mode)}</div>`).join('');
@@ -277,12 +279,15 @@
     say('できた！', 'ok');
     const nodes = E.countNodes(graph);
     const steps = st.steps;
-    const stars = 1 + (nodes <= stage.goal.nodes ? 1 : 0) + (steps <= stage.goal.steps ? 1 : 0);
+    // ★は、これまでの一番少ないノード数と手数で決める（別々の解き方で目標に届いてもよい）
     const old = save.best[stage.id];
+    const bestNodes = old ? Math.min(old.nodes, nodes) : nodes;
+    const bestSteps = old ? Math.min(old.steps, steps) : steps;
+    const stars = Math.max(old ? old.stars : 0, 1 + (bestNodes <= stage.goal.nodes ? 1 : 0) + (bestSteps <= stage.goal.steps ? 1 : 0));
     save.best[stage.id] = {
-      nodes: old ? Math.min(old.nodes, nodes) : nodes,
-      steps: old ? Math.min(old.steps, steps) : steps,
-      stars: Math.max(old ? old.stars : 0, stars),
+      nodes: bestNodes,
+      steps: bestSteps,
+      stars,
     };
     persist();
     updateStats();
@@ -360,7 +365,7 @@
           <li>実行の線がとぎれたら、そのノードを呼んだ「くりかえし」（While Loop・回数くりかえし）にもどります</li>
           <li>全部読んだあとに「1つ読みとる」を実行すると仕事おわり。送る手紙が全部正しければクリア</li>
           <li>クリアの前に、ランダムな手紙でも確認テストをします</li>
-          <li>★は「クリア」「ノード数が目標以内」「手数が目標以内」の3つ。手数は実行ノード（取る・送る・セット・ブランチ・回数くりかえし）を実行した回数です。While Loop の条件チェックは数えません</li>
+          <li>★は「クリア」「ノード数が目標以内」「手数が目標以内」の3つ。ノード数と手数は、別々の解き方で届いてもかまいません。手数は実行ノード（取る・送る・セット・ブランチ・回数くりかえし）を実行した回数です。While Loop の条件チェックは数えません</li>
         </ul>
       </div>
       <div class="modal-foot"><button class="btn" data-close data-focus>閉じる</button></div>`);
@@ -369,7 +374,7 @@
   // ───── ステージ一覧 ─────
   function showSelect() {
     stopRun();
-    const chapters = [[1, '第1章 共通鍵暗号'], [2, '第2章 公開鍵暗号']];
+    const chapters = [[1, '第1章 共通鍵暗号'], [2, '第2章 公開鍵暗号'], [3, '第3章 古典暗号の工房'], [4, '第4章 ビットと見はり番'], [5, '第5章 数のちから']];
     $('#chapters').innerHTML = chapters.map(([ch, name]) => `
       <h2 class="ch-name">${name}</h2>
       <div class="cards">${STAGES.map((s, i) => (s.chapter !== ch ? '' : `

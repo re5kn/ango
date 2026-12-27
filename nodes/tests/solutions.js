@@ -7,7 +7,7 @@ const vm = require('vm');
 
 const ctx = { window: {} };
 vm.createContext(ctx);
-for (const f of ['../../js/levels.js', '../js/stages.js']) {
+for (const f of ['../../js/levels.js', '../js/stages.js', '../js/stages-more.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), ctx);
 }
 const LEVELS = ctx.window.CRYPTO_LEVELS;
@@ -179,6 +179,8 @@ function powSol(expVar, modVar) {
   return g;
 }
 
+Object.assign(SOL, require('./solutions-more.js')(G));
+
 module.exports = SOL;
 if (require.main === module) {
 let fail = 0;
@@ -187,23 +189,29 @@ for (const lv of LEVELS) {
   if (!conf) { console.log(`✗ ${lv.id}: ノード版の設定がない`); fail++; continue; }
   const stage = E.makeStage(lv, conf);
   if (!SOL[lv.id]) { console.log(`✗ ${lv.id}: 模範解答がない`); fail++; continue; }
-  const graph = SOL[lv.id]();
-  for (const n of graph.nodes) {
-    if (n.type !== 'start' && !stage.nodes.includes(n.type)) { console.log(`✗ ${lv.id}: 使えないノード ${n.type}`); fail++; }
+  // 解き方は1つか、いくつか。どれも正解し、ノード数と手数の目標にそれぞれどれかが届けばよい
+  const graphs = [].concat(SOL[lv.id]).map((f) => f());
+  const errors = [];
+  let nodes = Infinity;
+  let steps = Infinity;
+  for (const graph of graphs) {
+    for (const n of graph.nodes) {
+      if (n.type !== 'start' && !stage.nodes.includes(n.type)) errors.push(`使えないノード ${n.type}`);
+    }
+    const st = E.runFast(stage, graph, stage.inbox);
+    if (st.status !== 'win') errors.push(st.message);
+    for (let i = 0; !errors.length && i < 60; i++) {
+      const c = E.genCase(stage);
+      const r = E.runFast(stage, graph, c.inbox, c.tiles);
+      if (r.status !== 'win') errors.push(`確認テスト: ${r.message} inbox=${c.inbox}`);
+    }
+    nodes = Math.min(nodes, E.countNodes(graph));
+    steps = Math.min(steps, st.steps);
   }
-  const st = E.runFast(stage, graph, stage.inbox);
-  const nodes = E.countNodes(graph);
-  let ok = st.status === 'win';
-  let msg = ok ? '' : st.message;
-  for (let i = 0; ok && i < 30; i++) {
-    const c = E.genCase(stage);
-    const r = E.runFast(stage, graph, c.inbox, c.tiles);
-    if (r.status !== 'win') { ok = false; msg = `確認テスト: ${r.message} inbox=${c.inbox}`; }
-  }
-  const g = stage.goal || {};
-  if (ok && (nodes > g.nodes || st.steps > g.steps)) { ok = false; msg = `目標に届かない（目標 ${g.nodes}/${g.steps}）`; }
-  console.log(`${ok ? '✓' : '✗'} ${lv.id}: ノード ${nodes}, 手数 ${st.steps} ${msg}`);
-  if (!ok) fail++;
+  const g = stage.goal;
+  if (nodes > g.nodes || steps > g.steps) errors.push('目標に届かない');
+  console.log(`${errors.length ? '✗' : '✓'} ${lv.id}: ノード ${nodes}/${g.nodes}, 手数 ${steps}/${g.steps} ${errors.join(' ')}`);
+  if (errors.length) fail++;
 }
 if (fail) { console.log(`${fail} 件失敗`); process.exit(1); }
 console.log('すべて成功');
