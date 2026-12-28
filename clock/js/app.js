@@ -1,4 +1,4 @@
-// クロック回路の画面（回路の編集・クロック・タイミングチャート）
+// クロック回路の画面（回路の編集・クロック・タイミングチャート）。絵を描く版（../picture/）でも使う
 (function () {
   const E = window.CLOCK_ENGINE;
   const STAGES = window.CLOCK_STAGES;
@@ -11,7 +11,7 @@
   let vertical = false; // 縦向き：信号が上から下へ流れる
   let W = 960;
   let H = 400; // 部品の多いステージでは高くする
-  const KEY = 'himitsu-clock-v1';
+  const KEY = window.CLOCK_KEY || 'himitsu-clock-v1';
   const save = { circuits: {}, best: {}, last: 0 };
   try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 保存できない環境 */ }
   // 7ステージだったころの記録は、番号でおぼえている
@@ -38,7 +38,7 @@
   const words = (t) => (vertical ? V.words(t) : t);
   // 画面に出す入力の足。OUT の「送る」は、使うステージだけ
   const insOf = (p) => Object.keys(PARTS[p.type].ins).filter((k) => k !== 'en' || stage.gate);
-  const fresh = () => ({ parts: [{ id: 'in', type: 'in', x: 40, y: 80 }, { id: 'out', type: 'out', x: 820, y: 80 }], wires: [] });
+  const fresh = () => ({ parts: [...(stage.noIn ? [] : [{ id: 'in', type: 'in', x: 40, y: 80 }]), { id: 'out', type: 'out', x: 820, y: 80 }], wires: [] });
 
   // ───── 部品の絵 ─────
   const label = (p) => (PARTS[p.type].v === undefined ? '' : p.type === 'cnt' ? `0〜${Math.max(0, p.v - 1)}` : E.fmt('num', p.v));
@@ -51,6 +51,7 @@
     if (p.type === 'in') s += '<path class="body" d="M0 4H54L70 20L54 36H0Z"/><text x="30" y="25">IN</text>';
     else if (p.type === 'out') s += '<rect class="body" x="20" y="2" width="78" height="' + (stage.gate ? 56 : 36) + '"/><circle class="clk" cx="80" cy="20" r="9"/><path class="clk" d="M74 14L86 26M86 14L74 26"/><text x="46" y="25">OUT</text>' + (stage.gate ? '<text class="small" x="38" y="45">送る</text>' : '');
     else if (p.type === 'const') s += `<rect class="body" x="2" y="5" width="50" height="30" rx="15"/><text x="27" y="25">${v}</text>`;
+    else if (p.type === 'col' || p.type === 'row') s += `<rect class="body" x="6" y="5" width="42" height="30"/><text x="27" y="25">${d.name}</text>`;
     else if (p.type === 'reg') s += `<rect class="body" x="20" y="2" width="60" height="56"/><path class="clk" d="M20 42L29 48L20 54"/><text x="50" y="26">REG</text><text class="small" x="54" y="50">初め ${v}</text>`;
     else if (p.type === 'cnt') s += `<rect class="body" x="2" y="3" width="78" height="34"/><path class="clk" d="M2 13L11 19L2 25"/><text x="46" y="25">${v}</text>`;
     else if (p.type === 'mux') s += '<path class="body" d="M22 2L68 18V62L22 78Z"/><text class="small" x="33" y="24">0</text><text class="small" x="33" y="44">1</text><text class="small" x="33" y="64">S</text>';
@@ -61,7 +62,7 @@
     else s += `<circle class="body" cx="45" cy="30" r="25"/><text x="45" y="36" style="font-size:20px">${d.sym}</text>`;
     return s;
   }
-  const PREFIX = { const: 'K', reg: 'FF', cnt: 'CT', mux: 'SW' };
+  const PREFIX = { const: 'K', reg: 'FF', cnt: 'CT', mux: 'SW', col: 'X', row: 'Y' };
   function render() {
     const links = c.wires.map((w) => ({ a: outPos(part(w.from)), b: inPos(part(w.to[0]), w.to[1]), from: w.from, to: w.to.join('.') }));
     // 部品番号の上も通らないように、上へ少し広げる
@@ -83,7 +84,7 @@
       const k = PREFIX[p.type] || 'U';
       if (!d.fixed) num[k] = (num[k] || 0) + 1;
       const cls = `part${sel && sel.part === p.id ? ' sel' : ''}${st && st.errorId === p.id ? ' err' : ''}`;
-      s += `<g class="${cls}" data-id="${p.id}" transform="translate(${X(p)} ${Y(p)})"><title>${d.name}：${p.type === 'out' && !stage.gate ? '送る手紙' : words(d.help)}</title><rect width="${geo(p).w}" height="${geo(p).h}" fill="transparent"/>${vertical ? drawV(p) : draw(p)}${d.fixed ? '' : `<text class="ref" x="${vertical ? geo(p).ref : p.type === 'const' ? 27 : 45}" y="${vertical ? 13 : -5}">${k}${num[k]}</text>`}</g>`;
+      s += `<g class="${cls}" data-id="${p.id}" transform="translate(${X(p)} ${Y(p)})"><title>${d.name}：${p.type === 'out' && !stage.gate ? '送る手紙' : words(d.help)}</title><rect width="${geo(p).w}" height="${geo(p).h}" fill="transparent"/>${vertical ? drawV(p) : draw(p)}${d.fixed ? '' : `<text class="ref" x="${vertical ? geo(p).ref : ['const', 'col', 'row'].includes(p.type) ? 27 : 45}" y="${vertical ? 13 : -5}">${k}${num[k]}</text>`}</g>`;
     }
     for (const p of c.parts) {
       const d = PARTS[p.type];
@@ -110,6 +111,7 @@
 
   // ───── タイミングチャート ─────
   function scope() {
+    if (stage.w) { $('#scope').innerHTML = window.CLOCK_PICTURE.html(stage, run && run.st); return; }
     const st = run ? run.st : { log: [], t: 0 };
     const want = stage.each(stage.inbox);
     const [X, D, n] = [84, 52, stage.inbox.length];
@@ -281,10 +283,12 @@
   $('#del').addEventListener('click', remove);
 
   // ───── クロック ─────
-  function tick() {
+  // n … 1度に進めるクロックの数
+  function tick(n = 1) {
     if (!run || run.st.status !== 'run') { stop(); run = E.create(stage, c, stage.inbox); }
     sel = null;
-    const st = run.clock();
+    let st = run.clock();
+    for (let i = 1; i < n && st.status === 'run'; i++) st = run.clock();
     if (st.status === 'error') { halt(); status(st.message, 'bad'); }
     if (st.status === 'win') { halt(); finish(); }
     render();
@@ -295,24 +299,30 @@
   function finish() {
     const r = E.check(stage, c);
     if (!r.ok) {
-      status(`お手本は通ったけど、別の手紙（${r.inbox.map((v) => E.fmt(stage.mode, v)).join(' ')}）で失敗しました。${r.message}`, 'bad');
+      status(stage.w ? `お手本は通ったけど、別の絵で失敗しました。${r.message}` : `お手本は通ったけど、別の手紙（${r.inbox.map((v) => E.fmt(stage.mode, v)).join(' ')}）で失敗しました。${r.message}`, 'bad');
       return;
     }
     const n = E.count(c);
     save.best[stage.id] = Math.min(n, save.best[stage.id] === undefined ? Infinity : save.best[stage.id]);
     persist();
-    status(`配達完了！ 部品 ${n}個${n <= stage.goal ? '（目標達成）' : `。目標は ${stage.goal}個`}`, 'ok');
+    status(`${stage.w ? '印刷' : '配達'}完了！ 部品 ${n}個${n <= stage.goal ? '（目標達成）' : `。目標は ${stage.goal}個`}`, 'ok');
     $('#note').textContent = stage.note;
     $('#next').textContent = idx + 1 < STAGES.length ? '次のステージへ' : 'ステージ一覧へ';
     $('#win').hidden = false;
+    if (stage.w && !vertical) $('#win').scrollIntoView({ block: 'nearest' });
     nav();
   }
   $('#next').addEventListener('click', () => { if (idx + 1 < STAGES.length) open(idx + 1); else $('#list').showModal(); });
+  // 縦向きでは、回路図まで送ってあると絵が見えない
+  const showPicture = () => { if (vertical && stage.w) $('#scope').scrollIntoView({ block: 'center' }); };
   $('#run').addEventListener('click', () => {
     if (timer) { halt(); return; }
-    if (tick()) { timer = setInterval(tick, 700); $('#run').textContent = '⏸ 一時停止'; }
+    showPicture();
+    // 絵は、1行目だけゆっくり見せて、あとは早送りする
+    if (tick()) { timer = stage.w ? setInterval(() => tick(run && run.st.t >= stage.w ? 4 : 1), 80) : setInterval(() => tick(), 700); $('#run').textContent = '⏸ 一時停止'; }
   });
   $('#clock').addEventListener('click', () => { halt(); tick(); });
+  if ($('#line')) $('#line').addEventListener('click', () => { halt(); showPicture(); tick(stage.w - (run && run.st.status === 'run' ? run.st.t % stage.w : 0)); });
   $('#reset').addEventListener('click', () => { stop(); render(); });
 
   function nav() {
@@ -343,7 +353,7 @@
     sel = null;
     persist();
     $('#title').textContent = `${i + 1}. ${stage.title}`;
-    $('#table').innerHTML = stage.table ? stage.table.map((v, k) => `<span>${E.fmt('letter', k)}<b>${E.fmt('letter', v)}</b></span>`).join('') : '';
+    $('#table').innerHTML = stage.pal ? stage.pal.map((v, k) => `<span>${k}<b style="background:${v}"></b></span>`).join('') : stage.table ? stage.table.map((v, k) => `<span>${E.fmt('letter', k)}<b>${E.fmt('letter', v)}</b></span>`).join('') : '';
     $('#parts').innerHTML = stage.parts.map((t) => { const d = PARTS[t]; return `<button data-type="${t}"><svg viewBox="0 0 ${d.w} ${d.h}">${draw({ type: t, v: d.v })}</svg>${d.name}</button>`; }).join('');
     texts();
     nav();
