@@ -3,13 +3,17 @@
   const E = window.CLOCK_ENGINE;
   const STAGES = window.CLOCK_STAGES;
   const wires = window.CLOCK_WIRES.wires;
+  const CHAPTERS = window.CLOCK_CHAPTERS;
   const { PARTS } = E;
   const $ = (s) => document.querySelector(s);
   const svg = $('#svg');
-  const [W, H] = [960, 400];
+  const W = 960;
+  let H = 400; // 部品の多いステージでは高くする
   const KEY = 'himitsu-clock-v1';
   const save = { circuits: {}, best: {}, last: 0 };
   try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 保存できない環境 */ }
+  // 7ステージだったころの記録は、番号でおぼえている
+  if (typeof save.last === 'number') save.last = ['wire', 'caesar', 'vigenere', 'null', 'cbc', 'stream', 'rsa'][save.last];
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* 保存できない環境 */ } };
 
   let idx = 0;
@@ -40,7 +44,9 @@
     else if (p.type === 'reg') s += `<rect class="body" x="20" y="2" width="60" height="56"/><path class="clk" d="M20 42L29 48L20 54"/><text x="50" y="26">REG</text><text class="small" x="54" y="50">初め ${v}</text>`;
     else if (p.type === 'cnt') s += `<rect class="body" x="2" y="3" width="78" height="34"/><path class="clk" d="M2 13L11 19L2 25"/><text x="46" y="25">${v}</text>`;
     else if (p.type === 'mux') s += '<path class="body" d="M22 2L68 18V62L22 78Z"/><text class="small" x="33" y="24">0</text><text class="small" x="33" y="44">1</text><text class="small" x="33" y="64">S</text>';
-    else if (p.type === 'eq') s += `<path class="body" d="M20 3L72 30L20 57Z"/><text x="38" y="36">${d.sym}</text>`;
+    else if (p.type === 'xor') s += '<path class="body" d="M24 4H38Q62 6 74 30Q62 54 38 56H24Q38 30 24 4Z"/><path d="M16 4Q30 30 16 56" fill="none" stroke="#8a2b1d" stroke-width="2"/><text class="small" x="50" y="34">XOR</text>';
+    else if (p.type === 'rom') s += '<rect class="body" x="20" y="3" width="60" height="34"/><text class="small" x="50" y="24">換字表</text>';
+    else if (p.type === 'eq' || p.type === 'gt') s += `<path class="body" d="M20 3L72 30L20 57Z"/><text x="38" y="36">${d.sym}</text>`;
     else if (p.type === 'mod') s += `<rect class="body" x="20" y="5" width="50" height="50"/><text x="45" y="35">${d.sym}</text>`;
     else s += `<circle class="body" cx="45" cy="30" r="25"/><text x="45" y="36" style="font-size:20px">${d.sym}</text>`;
     return s;
@@ -52,7 +58,7 @@
     const rects = c.parts.map((p) => ({ x: p.x, y: p.y - 14, w: PARTS[p.type].w, h: PARTS[p.type].h + 14 }));
     const r = wires(links, rects);
     const st = run && run.st;
-    let s = '<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3e7e0"/></pattern></defs><rect width="960" height="400" fill="url(#g)" data-bg="1"/>';
+    let s = '<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3e7e0"/></pattern></defs><rect width="960" height="' + H + '" fill="url(#g)"/>';
     r.paths.forEach((d, i) => {
       const live = st && c.wires[i].from in st.values;
       s += `<path class="wire${live ? ' live' : ''}${sel && sel.wire === i ? ' sel' : ''}" d="${d}"/><path class="wire-hit" data-wire="${i}" d="${d}"/>`;
@@ -72,7 +78,7 @@
       for (const k of insOf(p)) s += pin(inPos(p, k), k, c.wires.some((w) => w.to[0] === p.id && w.to[1] === k));
       if (d.out !== null) s += pin(outPos(p), 'out', c.wires.some((w) => w.from === p.id));
       if (st && p.id in st.values && p.type !== 'const') {
-        const t = E.fmt(stage.mode === 'letter' && !['cnt', 'eq'].includes(p.type) ? 'letter' : 'num', st.values[p.id]);
+        const t = E.fmt(stage.mode === 'letter' && !['cnt', 'eq', 'gt'].includes(p.type) ? 'letter' : 'num', st.values[p.id]);
         const o = outPos(p);
         const w = 12 + t.length * 9;
         s += `<g class="read" pointer-events="none"><rect x="${o.x - w / 2}" y="${o.y - 27}" width="${w}" height="19" rx="3"/><text x="${o.x}" y="${o.y - 13}">${t}</text></g>`;
@@ -91,7 +97,7 @@
   // ───── タイミングチャート ─────
   function scope() {
     const st = run ? run.st : { log: [], t: 0 };
-    const want = stage.solve(stage.inbox);
+    const want = stage.each(stage.inbox);
     const [X, D, n] = [84, 52, stage.inbox.length];
     const cell = (x, y, t) => `<path d="M${x} ${y + 11}L${x + 6} ${y}H${x + D - 6}L${x + D} ${y + 11}L${x + D - 6} ${y + 22}H${x + 6}Z"/><text class="mid" x="${x + D / 2}" y="${y + 16}">${t}</text>`;
     const none = (x, y) => `<path d="M${x} ${y + 11}H${x + D}"/>`;
@@ -101,11 +107,8 @@
       const x = X + i * D;
       s += cell(x, 40, E.fmt(stage.mode, l.in)) + (l.out === null ? none(x, 74) : `<g class="${l.bad ? 'bad' : ''}">${cell(x, 74, E.fmt(stage.mode, l.out))}</g>`);
     });
-    // お手本は、送るクロックの下にそろえる（ヌル暗号だけは3文字ごと）
-    const at = (i) => (want.length === n ? i : (i + 1) * (n / want.length) - 1);
-    const slots = new Map(want.map((v, i) => [at(i), v]));
     s += '<g class="want">';
-    for (let i = 0; i < n; i++) s += slots.has(i) ? cell(X + i * D, 108, E.fmt(stage.mode, slots.get(i))) : none(X + i * D, 108);
+    want.forEach((v, i) => { s += v === null ? none(X + i * D, 108) : cell(X + i * D, 108, E.fmt(stage.mode, v)); });
     $('#scope').innerHTML = `<svg width="${X + n * D + 8}" height="136">${s}</g></svg>`;
     if (st.t > 6) $('#scope').scrollLeft = (st.t - 6) * D;
   }
@@ -114,7 +117,7 @@
   function commit() { undo.push(JSON.stringify(c)); if (undo.length > 60) undo.shift(); }
   function changed() { stop(); save.circuits[stage.id] = c; persist(); render(); }
   function status(t, cls = '') { $('#status').textContent = t; $('#status').className = cls; }
-  function stop() { clearInterval(timer); timer = null; run = null; $('#run').textContent = '▶ 動かす'; status(''); }
+  function stop() { clearInterval(timer); timer = null; run = null; $('#win').hidden = true; $('#run').textContent = '▶ 動かす'; status(''); }
   function place(p, x, y) {
     const d = PARTS[p.type];
     p.x = Math.min(W - d.w - 10, Math.max(10, Math.round(x / 10) * 10));
@@ -129,7 +132,7 @@
     // 空いている場所をさがす
     const free = (x, y) => c.parts.every((q) => x > q.x + PARTS[q.type].w + 10 || x + PARTS[type].w + 10 < q.x || y > q.y + PARTS[q.type].h + 16 || y + PARTS[type].h + 16 < q.y);
     let spot = [400, 300];
-    find: for (let y = 170; y < 360; y += 90) for (let x = 200; x < 760; x += 130) if (free(x, y)) { spot = [x, y]; break find; }
+    find: for (let y = 170; y < H - 70; y += 90) for (let x = 200; x < 760; x += 130) if (free(x, y)) { spot = [x, y]; break find; }
     place(p, ...spot);
     c.parts.push(p);
     sel = { part: p.id };
@@ -214,7 +217,7 @@
   });
   svg.addEventListener('pointercancel', () => { drag = null; render(); });
   document.addEventListener('keydown', (ev) => {
-    if (ev.target.closest('input')) return;
+    if (ev.target.closest('input') || $('#list').open) return;
     if (ev.key === 'Delete' || ev.key === 'Backspace') { remove(); ev.preventDefault(); }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { doUndo(); ev.preventDefault(); }
   });
@@ -250,8 +253,12 @@
     save.best[stage.id] = Math.min(n, save.best[stage.id] === undefined ? Infinity : save.best[stage.id]);
     persist();
     status(`配達完了！ 部品 ${n}個${n <= stage.goal ? '（目標達成）' : `。目標は ${stage.goal}個`}`, 'ok');
+    $('#note').textContent = stage.note;
+    $('#next').textContent = idx + 1 < STAGES.length ? '次のステージへ' : 'ステージ一覧へ';
+    $('#win').hidden = false;
     nav();
   }
+  $('#next').addEventListener('click', () => { if (idx + 1 < STAGES.length) open(idx + 1); else $('#list').showModal(); });
   $('#run').addEventListener('click', () => {
     if (timer) { halt(); return; }
     if (tick()) { timer = setInterval(tick, 700); $('#run').textContent = '⏸ 一時停止'; }
@@ -260,13 +267,28 @@
   $('#reset').addEventListener('click', () => { stop(); render(); });
 
   function nav() {
-    $('#stages').innerHTML = STAGES.map((s, i) => `<button data-i="${i}" class="${i === idx ? 'on' : ''}${save.best[s.id] <= s.goal ? ' done' : ''}" title="${s.title}" aria-label="${i + 1} ${s.title}">${i + 1}</button>`).join('');
+    $('#count').textContent = `★ ${STAGES.filter((s) => save.best[s.id] <= s.goal).length} / ${STAGES.length}`;
+    $('#prev').disabled = idx === 0;
+    $('#fwd').disabled = idx === STAGES.length - 1;
+    $('#cards').innerHTML = CHAPTERS.map((ch) => `<h3>${ch.name}</h3><div class="cards">${ch.stages.map((s) => {
+      const i = STAGES.indexOf(s);
+      const b = save.best[s.id];
+      return `<button data-i="${i}"${i === idx ? ' class="on"' : ''}><b>${i + 1}. ${s.title}</b><span>${b === undefined ? `目標 ${s.goal}個` : b <= s.goal ? `★ 部品 ${b}個` : `クリア 部品 ${b}個（目標 ${s.goal}）`}</span></button>`;
+    }).join('')}</div>`).join('');
   }
-  $('#stages').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) open(+b.dataset.i); });
+  $('#cards').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) { $('#list').close(); open(+b.dataset.i); } });
+  $('#open-list').addEventListener('click', () => $('#list').showModal());
+  $('#close-list').addEventListener('click', () => $('#list').close());
+  $('#list').addEventListener('click', (ev) => { if (ev.target === $('#list')) $('#list').close(); });
+  $('#prev').addEventListener('click', () => open(idx - 1));
+  $('#fwd').addEventListener('click', () => open(idx + 1));
   function open(i) {
     stop();
-    idx = save.last = i;
+    idx = i;
     stage = STAGES[i];
+    save.last = stage.id;
+    H = stage.goal > 6 ? 540 : 400;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     c = save.circuits[stage.id] || fresh();
     if (!stage.gate) c.wires = c.wires.filter((w) => w.to[1] !== 'en'); // 見えない足に、前につないだ線を残さない
     undo = [];
@@ -274,10 +296,11 @@
     persist();
     $('#title').textContent = `${i + 1}. ${stage.title}`;
     $('#text').innerHTML = `${stage.text}${stage.goal ? ` 目標は部品 ${stage.goal}個。` : ''}`;
+    $('#table').innerHTML = stage.table ? stage.table.map((v, k) => `<span>${E.fmt('letter', k)}<b>${E.fmt('letter', v)}</b></span>`).join('') : '';
     $('#parts').innerHTML = stage.parts.map((t) => { const d = PARTS[t]; return `<button data-type="${t}" title="${d.help}"><svg viewBox="0 0 ${d.w} ${d.h}">${draw({ type: t, v: d.v })}</svg>${d.name}</button>`; }).join('');
     nav();
     render();
   }
   $('#parts').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) addPart(b.dataset.type); });
-  open(Math.min(save.last || 0, STAGES.length - 1));
+  open(Math.max(0, STAGES.findIndex((s) => s.id === save.last)));
 })();

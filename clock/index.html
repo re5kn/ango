@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ヒミツ郵便局 クロック回路</title>
-  <meta name="claude:search" content="暗号のしくみを電子回路として組み立てるパズルゲーム。命令の順番はなく、クロックが鳴るたびに文字が線を流れ、加算器やレジスタが同時に働いて暗号になる。方眼紙の回路図に部品を置いて配線し、下のタイミングチャートで動きを見る。シーザー暗号からCBC、乱数ストリーム、RSAまで7ステージ。">
+  <meta name="claude:search" content="暗号のしくみを電子回路として組み立てるパズルゲーム。命令の順番はなく、クロックが鳴るたびに文字が線を流れ、加算器やレジスタが同時に働いて暗号になる。方眼紙の回路図に部品を置いて配線し、下のタイミングチャートで動きを見る。シーザー暗号からCBC、ハッシュ関数、RSA、デジタル署名まで30ステージ。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
@@ -13,10 +13,10 @@
 <body>
   <header>
     <h1>ヒミツ郵便局 <small>クロック回路</small></h1>
-    <nav id="stages" aria-label="ステージ"></nav>
+    <nav aria-label="ステージ"><button id="prev" aria-label="前のステージ">◀</button><button id="open-list">ステージ一覧</button><button id="fwd" aria-label="次のステージ">▶</button><span id="count"></span></nav>
     <a href="../">命令ブロック版で遊ぶ</a>
   </header>
-  <section class="task"><h2 id="title"></h2><p id="text"></p></section>
+  <section class="task"><h2 id="title"></h2><p id="text"></p><div class="table" id="table"></div></section>
   <main>
     <div class="bar">
       <button id="run" class="main">▶ 動かす</button>
@@ -30,8 +30,10 @@
     <div class="parts" id="parts" aria-label="部品"></div>
     <div class="sheet" id="sheet"><svg id="svg" viewBox="0 0 960 400" aria-label="回路図"></svg></div>
     <p id="status" role="status"></p>
+    <section class="win" id="win" hidden><p id="note"></p><button id="next"></button></section>
     <div class="scope" id="scope" aria-label="タイミングチャート"></div>
   </main>
+  <dialog id="list" aria-label="ステージ一覧"><div class="list-in"><button id="close-list">閉じる</button><h2>ステージ一覧</h2><div id="cards"></div></div></dialog>
   <script src="js/wires.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/stages.js"></script>
