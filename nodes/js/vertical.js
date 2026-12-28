@@ -11,7 +11,9 @@
   const LEFT = 40;
   const TOP = 30;
 
-  function layout(graph, size, functions = graph.functions) {
+  // opt は回路図の見た目（circuit.js）用。side は左右の列のあいだ、between は横に並ぶ計算ノードのあいだ
+  function layout(graph, size, functions = graph.functions, opt = {}) {
+    const { gap = GAP, indent: step = INDENT, row: wide = ROW, side = 26, between = 14 } = opt;
     const byId = {};
     for (const n of graph.nodes) byId[n.id] = n;
     const def = (id) => defOf(byId[id], functions);
@@ -72,10 +74,10 @@
     for (const n of rest) visit(n.id, 0, new Set());
 
     const pos = {};
-    const dataX = LEFT + 26 + Math.max(0, ...order.map((o) => o.indent * INDENT + size(o.id).w));
+    const dataX = LEFT + side + Math.max(0, ...order.map((o) => o.indent * step + size(o.id).w));
     let execY = TOP;
     let dataY = TOP;
-    const bottom = (id) => (pos[id] ? pos[id].y + size(id).h + GAP : 0);
+    const bottom = (id) => (pos[id] ? pos[id].y + size(id).h + gap : 0);
 
     // 使う側から計算ノードをさかのぼり、段（深さ）ごとに横に並べる
     function placeData(roots) {
@@ -96,19 +98,19 @@
         let x = dataX;
         let h = 0;
         for (const id of row) {
-          if (x > dataX && x + size(id).w > dataX + ROW) { x = dataX; y += h + GAP; h = 0; }
+          if (x > dataX && x + size(id).w > dataX + wide) { x = dataX; y += h + gap; h = 0; }
           pos[id] = { x, y };
-          x += size(id).w + 14;
+          x += size(id).w + between;
           h = Math.max(h, size(id).h);
         }
-        dataY = y + h + GAP;
+        dataY = y + h + gap;
       }
     }
     for (const o of order) {
       placeData(sources(o.id));
       const y = Math.max(execY, ...sources(o.id).filter(pure).map(bottom));
-      pos[o.id] = { x: LEFT + o.indent * INDENT, y };
-      execY = y + size(o.id).h + GAP;
+      pos[o.id] = { x: LEFT + o.indent * step, y };
+      execY = y + size(o.id).h + gap;
     }
     // どこにも使われていない計算ノード
     for (const n of graph.nodes) if (!pos[n.id]) placeData([n.id]);
