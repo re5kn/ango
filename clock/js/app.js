@@ -24,16 +24,18 @@
   const part = (id) => c.parts.find((p) => p.id === id);
   const outPos = (p) => ({ x: p.x + PARTS[p.type].w, y: p.y + PARTS[p.type].out });
   const inPos = (p, k) => ({ x: p.x, y: p.y + PARTS[p.type].ins[k] });
+  // 画面に出す入力の足。OUT の「送る」は、使うステージだけ
+  const insOf = (p) => Object.keys(PARTS[p.type].ins).filter((k) => k !== 'en' || stage.gate);
   const fresh = () => ({ parts: [{ id: 'in', type: 'in', x: 40, y: 80 }, { id: 'out', type: 'out', x: 820, y: 80 }], wires: [] });
 
   // ───── 部品の絵 ─────
   function draw(p) {
     const d = PARTS[p.type];
     const v = d.v === undefined ? '' : p.type === 'cnt' ? `0〜${Math.max(0, p.v - 1)}` : E.fmt('num', p.v);
-    const legs = Object.values(d.ins).map((y) => `M0 ${y}H26`).join('') + (d.out === null ? '' : `M${d.w - 26} ${d.out}H${d.w}`);
+    const legs = insOf(p).map((k) => `M0 ${d.ins[k]}H26`).join('') + (d.out === null ? '' : `M${d.w - 26} ${d.out}H${d.w}`);
     let s = `<path class="leg" d="${legs}"/>`;
     if (p.type === 'in') s += '<path class="body" d="M0 4H54L70 20L54 36H0Z"/><text x="30" y="25">IN</text>';
-    else if (p.type === 'out') s += '<rect class="body" x="20" y="2" width="78" height="56"/><circle class="clk" cx="80" cy="20" r="9"/><path class="clk" d="M74 14L86 26M86 14L74 26"/><text x="46" y="25">OUT</text><text class="small" x="38" y="45">送る</text>';
+    else if (p.type === 'out') s += '<rect class="body" x="20" y="2" width="78" height="' + (stage.gate ? 56 : 36) + '"/><circle class="clk" cx="80" cy="20" r="9"/><path class="clk" d="M74 14L86 26M86 14L74 26"/><text x="46" y="25">OUT</text>' + (stage.gate ? '<text class="small" x="38" y="45">送る</text>' : '');
     else if (p.type === 'const') s += `<rect class="body" x="2" y="5" width="50" height="30" rx="15"/><text x="27" y="25">${v}</text>`;
     else if (p.type === 'reg') s += `<rect class="body" x="20" y="2" width="60" height="56"/><path class="clk" d="M20 42L29 48L20 54"/><text x="50" y="26">REG</text><text class="small" x="54" y="50">初め ${v}</text>`;
     else if (p.type === 'cnt') s += `<rect class="body" x="2" y="3" width="78" height="34"/><path class="clk" d="M2 13L11 19L2 25"/><text x="46" y="25">${v}</text>`;
@@ -62,12 +64,12 @@
       const k = PREFIX[p.type] || 'U';
       if (!d.fixed) num[k] = (num[k] || 0) + 1;
       const cls = `part${sel && sel.part === p.id ? ' sel' : ''}${st && st.errorId === p.id ? ' err' : ''}`;
-      s += `<g class="${cls}" data-id="${p.id}" transform="translate(${p.x} ${p.y})"><title>${d.name}：${d.help}</title><rect width="${d.w}" height="${d.h}" fill="transparent"/>${draw(p)}${d.fixed ? '' : `<text class="ref" x="${p.type === 'const' ? 27 : 45}" y="-5">${k}${num[k]}</text>`}</g>`;
+      s += `<g class="${cls}" data-id="${p.id}" transform="translate(${p.x} ${p.y})"><title>${d.name}：${p.type === 'out' && !stage.gate ? '送る手紙' : d.help}</title><rect width="${d.w}" height="${d.h}" fill="transparent"/>${draw(p)}${d.fixed ? '' : `<text class="ref" x="${p.type === 'const' ? 27 : 45}" y="-5">${k}${num[k]}</text>`}</g>`;
     }
     for (const p of c.parts) {
       const d = PARTS[p.type];
       const pin = (pos, k, on) => `<g class="pin${on ? ' on' : ''}" data-id="${p.id}" data-pin="${k}"><circle class="hit" cx="${pos.x}" cy="${pos.y}" r="${k === 'out' ? 16 : 10}"/><circle class="end" cx="${pos.x}" cy="${pos.y}" r="4.5"/></g>`;
-      for (const k in d.ins) s += pin(inPos(p, k), k, c.wires.some((w) => w.to[0] === p.id && w.to[1] === k));
+      for (const k of insOf(p)) s += pin(inPos(p, k), k, c.wires.some((w) => w.to[0] === p.id && w.to[1] === k));
       if (d.out !== null) s += pin(outPos(p), 'out', c.wires.some((w) => w.from === p.id));
       if (st && p.id in st.values && p.type !== 'const') {
         const t = E.fmt(stage.mode === 'letter' && !['cnt', 'eq'].includes(p.type) ? 'letter' : 'num', st.values[p.id]);
@@ -160,7 +162,7 @@
     let best = null;
     for (const p of c.parts) {
       const d = PARTS[p.type];
-      const list = Object.keys(d.ins).map((k) => [k, inPos(p, k)]);
+      const list = insOf(p).map((k) => [k, inPos(p, k)]);
       if (d.out !== null) list.push(['out', outPos(p)]);
       for (const [k, q] of list) {
         if ((k === 'out') !== want) continue;
@@ -266,6 +268,7 @@
     idx = save.last = i;
     stage = STAGES[i];
     c = save.circuits[stage.id] || fresh();
+    if (!stage.gate) c.wires = c.wires.filter((w) => w.to[1] !== 'en'); // 見えない足に、前につないだ線を残さない
     undo = [];
     sel = null;
     persist();

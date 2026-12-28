@@ -1,4 +1,4 @@
-// クロック回路のステージ。goal は IN と OUT 以外の部品の数
+// クロック回路のステージ。goal は IN と OUT 以外の部品の数。gate があるステージだけ、OUT に「送る」の足を出す
 (function (root) {
   const mod = (a, n) => ((a % n) + n) % n;
   const L = (s) => [...s].map((c) => c.charCodeAt(0) - 65);
@@ -20,7 +20,7 @@
       gen: () => rnd(6, 26), solve: (x) => x.map((v, i) => mod(v + (i % 2 ? 24 : 10), 26)),
     },
     {
-      id: 'null', title: 'ヌル暗号', mode: 'letter', inbox: L('CATTWOASKSKYZOO'), parts: ['const', 'cnt', 'eq', 'add', 'reg'], goal: 3,
+      id: 'null', title: 'ヌル暗号', mode: 'letter', inbox: L('CATTWOASKSKYZOO'), parts: ['const', 'cnt', 'eq', 'add', 'reg'], goal: 3, gate: true,
       text: '3文字ごとの最後の文字だけが本物。それ以外は送らないようにしよう。OUT の「送る」の足が 0 のクロックでは、何も送られない。',
       gen: () => rnd(12, 26), solve: (x) => x.filter((_, i) => i % 3 === 2),
     },
