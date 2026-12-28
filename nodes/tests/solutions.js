@@ -181,6 +181,8 @@ function powSol(expVar, modVar) {
 
 Object.assign(SOL, require('./solutions-more.js')(G));
 
+// ほかのテストから使うステージの一覧（SOL を for…in で回しても出てこないようにする）
+Object.defineProperty(SOL, 'stages', { value: Object.fromEntries(LEVELS.filter((lv) => STAGES[lv.id]).map((lv) => [lv.id, E.makeStage(lv, STAGES[lv.id])])) });
 module.exports = SOL;
 if (require.main === module) {
 let fail = 0;

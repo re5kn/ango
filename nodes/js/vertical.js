@@ -1,32 +1,33 @@
 // 縦向きのグラフ：ノードの並べ方と、線の通り道（画面とは独立。node のテストからも使う）
-//   layout(graph, size) … size(id) → { w, h }。{ id: { x, y } } を返す
+//   layout(graph, size, functions) … size(id) → { w, h }。{ id: { x, y } } を返す
 //     左の列に実行ノードを実行順に上から並べ、右の列に計算ノードを「使う側のすぐ上」に置く
 //   route(a, b, rects, used) … 線の path。途中にノードがあれば横によけて通す
 (function (root) {
   const E = typeof require === 'function' ? require('./engine.js') : root.NODE_ENGINE;
-  const { DEFS, pinDef } = E;
+  const { defOf, pinOf } = E;
   const GAP = 38; // 上下のノードのすきま（線が見える高さ）
   const INDENT = 22; // くりかえし・ブランチの中を右へずらす幅
   const ROW = 260; // 計算ノードを横に並べる幅。こえたら次の段へ
   const LEFT = 40;
   const TOP = 30;
 
-  function layout(graph, size) {
+  function layout(graph, size, functions = graph.functions) {
     const byId = {};
     for (const n of graph.nodes) byId[n.id] = n;
+    const def = (id) => defOf(byId[id], functions);
     const next = {}; // 実行の行き先 "id.pin" → id
     const src = {}; // データの元 "id.pin" → id
     for (const l of graph.links) {
       const a = byId[l.from[0]];
       if (!a || !byId[l.to[0]]) continue;
-      const p = pinDef(a.type, 'out', l.from[1]);
+      const p = pinOf(a, 'out', l.from[1], functions);
       if (!p) continue;
       if (p.kind === 'exec') next[l.from.join('.')] = l.to[0];
       else src[l.to.join('.')] = l.from[0];
     }
-    const pure = (id) => !!DEFS[byId[id].type].pure;
-    const execOuts = (id) => DEFS[byId[id].type].outs.filter((p) => p.kind === 'exec').map((p) => next[`${id}.${p.name}`]).filter(Boolean);
-    const sources = (id) => DEFS[byId[id].type].ins.filter((p) => p.kind !== 'exec').map((p) => src[`${id}.${p.name}`]).filter(Boolean);
+    const pure = (id) => !!def(id).pure;
+    const execOuts = (id) => def(id).outs.filter((p) => p.kind === 'exec').map((p) => next[`${id}.${p.name}`]).filter(Boolean);
+    const sources = (id) => def(id).ins.filter((p) => p.kind !== 'exec').map((p) => src[`${id}.${p.name}`]).filter(Boolean);
 
     // 実行ノードを上から順に。order = [{ id, indent }]
     const order = [];
@@ -62,7 +63,7 @@
         } else id = execOuts(id)[0];
       }
     }
-    const start = graph.nodes.find((n) => n.type === 'start');
+    const start = graph.nodes.find((n) => n.type === 'start' || (n.type === 'entry' && !pure(n.id)));
     if (start) visit(start.id, 0, new Set());
     // どこからもつながっていないノードは、そのあとに。つながりの先頭から順に見る
     const hasIn = new Set(Object.values(next));
