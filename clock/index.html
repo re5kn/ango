@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ヒミツ郵便局 クロック回路</title>
+  <meta name="claude:search" content="暗号のしくみを電子回路として組み立てるパズルゲーム。命令の順番はなく、クロックが鳴るたびに文字が線を流れ、加算器やレジスタが同時に働いて暗号になる。方眼紙の回路図に部品を置いて配線し、下のタイミングチャートで動きを見る。シーザー暗号からCBC、乱数ストリーム、RSAまで7ステージ。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>ヒミツ郵便局 <small>クロック回路</small></h1>
+    <nav id="stages" aria-label="ステージ"></nav>
+    <a href="../">命令ブロック版で遊ぶ</a>
+  </header>
+  <section class="task"><h2 id="title"></h2><p id="text"></p></section>
+  <main>
+    <div class="bar">
+      <button id="run" class="main">▶ 動かす</button>
+      <button id="clock">クロック1回</button>
+      <button id="reset">はじめから</button>
+      <span class="gap"></span>
+      <label id="val-box" hidden><span id="val-name">値</span> <input id="val" type="number" min="0" max="999" inputmode="numeric"></label>
+      <button id="undo">もどす</button>
+      <button id="del">消す</button>
+    </div>
+    <div class="parts" id="parts" aria-label="部品"></div>
+    <div class="sheet" id="sheet"><svg id="svg" viewBox="0 0 960 400" aria-label="回路図"></svg></div>
+    <p id="status" role="status"></p>
+    <div class="scope" id="scope" aria-label="タイミングチャート"></div>
+  </main>
+  <script src="js/wires.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/stages.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+:root { color-scheme: light; --paper: #fbfaf4; --ink: #1d2b4f; --edge: #8a2b1d; --fill: #fffbe0; --wire: #0b7a3b; --hot: #c04f00; --soft: #5b6479; --line: #c9cec9; --bad: #c2201c; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 "M PLUS Rounded 1c", "Hiragino Sans", "Meiryo", sans-serif; }
+button { font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+header { background: var(--ink); color: #fff; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: center; }
+h1 { font-size: 20px; margin: 0; } h1 small { font-size: 14px; font-weight: 500; }
+header a { color: #fff; margin-left: auto; }
+nav { display: flex; flex-wrap: wrap; gap: 6px; }
+nav button { min-width: 44px; height: 44px; background: none; border: 2px solid #7986a8; border-radius: 4px; }
+nav button.on { background: #fff; color: var(--ink); border-color: #fff; }
+nav button.done::after { content: " ★"; color: #ffc84a; } nav button.on.done::after { color: #a86a00; }
+.task { max-width: 1240px; margin: 0 auto; padding: 14px 20px 6px; }
+h2 { font-size: 24px; line-height: 1.2; margin: 0 0 4px; }
+p { margin: 0; max-width: 62em; }
+main { max-width: 1240px; margin: 0 auto; padding: 6px 20px 24px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.bar button { height: 44px; padding: 0 14px; background: #fff; border: 2px solid var(--ink); border-radius: 4px; }
+.bar button.main { background: var(--wire); border-color: var(--wire); color: #fff; }
+.bar button:disabled { opacity: .4; cursor: default; }
+.gap { flex: 1; }
+.bar input { width: 84px; height: 44px; font: inherit; font-size: 16px; border: 2px solid var(--ink); border-radius: 4px; padding: 0 8px; background: #fff; color: var(--ink); }
+.parts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.parts button { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 10px 0 4px; background: #fff; border: 1.5px solid var(--line); border-radius: 4px; font-size: 14px; }
+.parts button:hover { border-color: var(--edge); }
+.parts svg { width: 54px; height: 40px; }
+.sheet { border: 2px solid var(--ink); overflow-x: auto; }
+#svg { display: block; width: 100%; min-width: 720px; user-select: none; background: var(--paper); }
+#svg text, .parts text { fill: var(--ink); font: 700 14px "M PLUS Rounded 1c", "Hiragino Sans", sans-serif; text-anchor: middle; }
+#svg .small, .parts .small { font-size: 11px; }
+#svg .ref { font-size: 11px; fill: #6b7488; }
+.body { fill: var(--fill); stroke: var(--edge); stroke-width: 2; stroke-linejoin: round; }
+.leg { stroke: var(--wire); stroke-width: 2; fill: none; }
+.clk { stroke: var(--ink); stroke-width: 1.8; fill: none; }
+.part { cursor: grab; touch-action: none; }
+.part.sel .body { stroke: var(--hot); stroke-width: 4; }
+.part.err .body { stroke: var(--bad); stroke-width: 4; fill: #ffe3dc; }
+.pin { cursor: crosshair; touch-action: none; }
+.pin .hit { fill: transparent; }
+.pin .end { fill: var(--paper); stroke: var(--wire); stroke-width: 2; }
+.pin.on .end { fill: var(--wire); r: 2.5px; }
+.pin:hover .end { r: 7px; }
+.wire { fill: none; stroke: var(--wire); stroke-width: 2.2; }
+.wire.live { stroke: var(--hot); stroke-width: 3; stroke-dasharray: 9 6; animation: flow .5s linear infinite; }
+.wire.sel { stroke: var(--hot); stroke-width: 5; }
+.wire-hit { fill: none; stroke: transparent; stroke-width: 16; cursor: pointer; }
+.dot { fill: var(--wire); }
+@keyframes flow { to { stroke-dashoffset: -15; } }
+@media (prefers-reduced-motion: reduce) { .wire.live { animation: none; } }
+.read rect { fill: var(--hot); } #svg .read text { fill: #fff; font-size: 13px; }
+#status { min-height: 1.6em; font-weight: 700; margin: 8px 0; }
+#status.bad { color: var(--bad); } #status.ok { color: var(--wire); }
+.scope { overflow-x: auto; background: #13241c; border-radius: 4px; padding: 8px; }
+.scope svg { display: block; }
+.scope text { font: 700 14px "M PLUS Rounded 1c", sans-serif; fill: #d6f5e2; }
+.scope .mid { text-anchor: middle; }
+.scope path { fill: none; stroke: #54d98c; stroke-width: 2; }
+.scope .want path { stroke: #7d9a8a; } .scope .want text { fill: #a9c4b5; }
+.scope .bad path { stroke: #ff8f7d; } .scope .bad text { fill: #ffb4a6; }
+@media (max-width: 600px) { header, .task, main { padding-left: 12px; padding-right: 12px; } h2 { font-size: 21px; } p { font-size: 15px; } }
