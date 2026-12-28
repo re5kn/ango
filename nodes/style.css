@@ -62,7 +62,7 @@ body.running .palette { opacity: .5; pointer-events: none; }
 
 /* グラフ */
 .graph { position: relative; display: flex; flex-direction: column; min-height: 0; }
-.graph-bar { display: flex; align-items: center; gap: 4px; padding: 6px 10px; background: #1a1c22; border-bottom: 1px solid var(--line); flex: none; }
+.graph-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 10px; background: #1a1c22; border-bottom: 1px solid var(--line); flex: none; }
 #btn-collapse { margin-right: auto; }
 .gb.on { background: var(--accent); border-color: var(--accent); color: #1b1404; }
 /* イベントグラフと関数のタブ */
@@ -316,6 +316,6 @@ body.running .gb { opacity: .5; }
   .pal-cat, .pal-foot { display: none; }
   .pal-item, .pal-new { width: auto; margin: 0; }
   .menubar { overflow-x: auto; }
-  .graph-bar { flex-wrap: wrap; gap: 4px; padding: 6px; }
+  .graph-bar { padding: 6px; }
   .gb { min-width: 28px; padding: 0 7px; }
 }
