@@ -22,8 +22,11 @@
     rom: { name: '換字表', w: 100, h: 40, ins: { d: 20 }, out: 20, help: '入った文字を、表のとおりに置きかえて出す' },
     reg: { name: 'レジスタ', w: 100, h: 60, ins: { d: 20 }, out: 20, v: 0, help: '1クロック前に入ってきた値を出す。書いた数は、最初のクロックで出す値' },
     cnt: { name: 'カウンタ', w: 100, h: 40, ins: {}, out: 20, v: 2, help: 'クロックごとに 0, 1, 2… と数え、書いた数になる前に 0 にもどる' },
+    col: { name: '列', w: 70, h: 40, ins: {}, out: 20, help: 'いま塗るマスが、左から何番目かを出す。いちばん左が 0' },
+    row: { name: '行', w: 70, h: 40, ins: {}, out: 20, help: 'いま塗るマスが、上から何番目かを出す。いちばん上が 0' },
     mux: { name: '切りかえ', w: 90, h: 80, ins: { a: 20, b: 40, s: 60 }, out: 40, help: 'S が 0 なら上の値、それ以外なら下の値を出す' },
   };
+  // stage.w があるステージは、1クロックに1マスずつ、左上から右へ w マスずつ塗る絵
   const PIN_NAME = { a: '上の足', b: '下の足', s: 'S の足', d: '入力の足', en: '「送る」の足' };
 
   class CircuitError extends Error {
@@ -38,7 +41,7 @@
     const out = circuit.parts.find((p) => p.type === 'out');
     const letter = stage.mode === 'letter';
     const wrap = (v) => (letter ? mod(v, 26) : v);
-    const st = { t: 0, inbox: inbox.slice(), outbox: [], expected: stage.solve(inbox), regs: {}, values: {}, log: [], status: 'run', message: '', errorId: null };
+    const st = { t: 0, inbox: inbox.slice(), outbox: [], expected: stage.solve(inbox), regs: {}, values: {}, log: [], bad: 0, status: 'run', message: '', errorId: null };
     for (const p of circuit.parts) if (p.type === 'reg') st.regs[p.id] = p.v;
 
     // いまのクロックでの、部品の出力
@@ -54,6 +57,8 @@
         case 'const': v = p.v; break;
         case 'reg': v = st.regs[id]; break;
         case 'cnt': v = p.v > 0 ? st.t % p.v : 0; break;
+        case 'col': v = st.t % stage.w; break;
+        case 'row': v = Math.floor(st.t / stage.w); break;
         case 'add': v = wrap(pin('a') + pin('b')); break;
         case 'sub': v = wrap(pin('a') - pin('b')); break;
         case 'mul': v = pin('a') * pin('b'); break;
@@ -108,12 +113,15 @@
           st.outbox.push(v);
           if (v !== want) {
             st.log[st.log.length - 1].bad = true;
-            throw new CircuitError(want === undefined ? `もう送るものはないのに ${fmt(stage.mode, v)} が出ました。` : `${st.t + 1}回目のクロックで ${fmt(stage.mode, want)} が出るはずが、${fmt(stage.mode, v)} が出ました。`, out.id);
+            st.bad++;
+            // 絵のステージでは、まちがえたマスも塗って最後まで進む
+            if (!stage.w) throw new CircuitError(want === undefined ? `もう送るものはないのに ${fmt(stage.mode, v)} が出ました。` : `${st.t + 1}回目のクロックで ${fmt(stage.mode, want)} が出るはずが、${fmt(stage.mode, v)} が出ました。`, out.id);
           }
         }
         st.t++;
         if (st.t === st.inbox.length) {
           if (st.outbox.length < st.expected.length) throw new CircuitError(`手紙が終わったのに、${st.expected.length - st.outbox.length}文字 足りません。`, out.id);
+          if (st.bad) throw new CircuitError(`${st.bad}マスが、お手本とちがいます。`, out.id);
           st.status = 'win';
         }
         st.regs = next;

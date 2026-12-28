@@ -10,6 +10,8 @@
     out: { w: 110, h: 64, ins: { d: 30, en: 80 }, out: null, body: [18, 62] },
     const: { w: 60, h: 66, ins: {}, out: 30, body: [18, 48], ref: 30 },
     cnt: { w: 100, h: 70, ins: {}, out: 50, body: [18, 52], ref: 50 },
+    col: { w: 60, h: 66, ins: {}, out: 30, body: [18, 48], ref: 30 },
+    row: { w: 60, h: 66, ins: {}, out: 30, body: [18, 48], ref: 30 },
     reg: { w: 80, h: 90, ins: { d: 40 }, out: 40, body: [18, 70], ref: 58 },
     rom: { w: 80, h: 70, ins: { d: 40 }, out: 40, body: [18, 52], ref: 58 },
     mux: { w: 100, h: 90, ins: { a: 20, b: 50, s: 80 }, out: 50, body: [18, 70], ref: 35 },
@@ -25,6 +27,7 @@
     if (type === 'in') s += '<path class="body" d="M10 4H70V26L40 44L10 26Z"/><text x="40" y="25">IN</text>';
     else if (type === 'out') s += `<rect class="body" x="6" y="18" width="98" height="44"/><text x="34" y="46">OUT</text><circle class="clk" cx="80" cy="${gate ? 49 : 40}" r="8"/><path class="clk" transform="translate(0 ${gate ? 9 : 0})" d="M75 35L85 45M85 35L75 45"/>${gate ? '<text class="small" x="80" y="34">送る</text>' : ''}`;
     else if (type === 'const') s += `<rect class="body" x="4" y="18" width="52" height="30" rx="15"/><text x="30" y="38">${v}</text>`;
+    else if (type === 'col' || type === 'row') s += `<rect class="body" x="8" y="18" width="44" height="30"/><text x="30" y="38">${type === 'col' ? '列' : '行'}</text>`;
     else if (type === 'cnt') s += `<rect class="body" x="6" y="18" width="88" height="34"/><path class="clk" d="M6 29L15 35L6 41"/><text x="54" y="40">${v}</text>`;
     else if (type === 'reg') s += `<rect class="body" x="6" y="18" width="68" height="52"/><path class="clk" d="M6 54L15 60L6 66"/><text x="40" y="42">REG</text><text class="small" x="44" y="63">初め ${v}</text>`;
     else if (type === 'rom') s += '<rect class="body" x="8" y="18" width="64" height="34"/><text class="small" x="40" y="39">換字表</text>';
@@ -41,7 +44,7 @@
     const byId = Object.fromEntries(c.parts.map((p) => [p.id, p]));
     const from = {};
     for (const w of c.wires) (from[w.to[0]] = from[w.to[0]] || []).push(w.from);
-    const source = (p) => ['in', 'const', 'cnt', 'reg'].includes(p.type);
+    const source = (p) => ['in', 'const', 'cnt', 'col', 'row', 'reg'].includes(p.type);
     const depth = {};
     const deep = (id, trail) => {
       if (id in depth) return depth[id];

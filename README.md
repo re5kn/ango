@@ -70,3 +70,9 @@ Scratch 風のブロックで遊べる別バージョンが `scratch/` にあり
 - `clock/js/app.js` … 画面と編集
 - `clock/tests/solutions.js` … 模範解答の確認（`node clock/tests/solutions.js`）
 - `clock/tests/wires.js` … 配線の確認（`node clock/tests/wires.js`）
+
+`clock/picture/` は、同じ部品で切手の絵を描く「切手づくり」（7ステージ、`/clock/picture/`）。1クロックに1マスずつ、左上から順に色の番号を OUT に送る。部品・配線・編集の画面は `clock/js/` を共有する。
+
+- `clock/picture/stages.js` … ステージ定義（`w` は横のマス数、`pal` は色）
+- `clock/picture/picture.js` … お手本と自分の絵の表示
+- `clock/tests/picture.js` … 模範解答の確認（`node clock/tests/picture.js`）

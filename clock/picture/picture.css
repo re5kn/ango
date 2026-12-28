@@ -1,0 +1,24 @@
+/* 切手づくり：回路図の右（せまい画面では上）に、お手本と自分の絵をならべる */
+.table span b { width: 22px; height: 16px; margin-bottom: 4px; border: 1px solid var(--soft); }
+.pic .scope { background: none; padding: 0; display: flex; gap: 14px; overflow: visible; }
+.stamp { flex: 1; max-width: 200px; margin: 0; }
+.stamp figcaption { font-size: 14px; font-weight: 700; }
+.scope .stamp svg { width: 100%; background: #fff; border: 2px dotted #a9aea6; padding: 7%; }
+.scope .stamp svg path { stroke: none; fill: var(--c); }
+.scope .stamp .blank { fill: #eceee8; }
+.scope .stamp .cursor { fill: none; stroke: var(--hot); stroke-width: .35; }
+.scope .stamp svg .miss { stroke: #fff; stroke-width: .5; paint-order: stroke; }
+.scope .stamp svg .miss + .miss { stroke: var(--bad); stroke-width: .24; }
+@media (min-width: 1000px) {
+  .task, main.pic { max-width: 1400px; }
+  main.pic { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 0 18px; align-items: start; }
+  .pic .bar, .pic .parts { grid-column: 1 / -1; }
+  .pic .sheet { grid-column: 1; grid-row: 3; width: 100%; }
+  .pic .side { grid-column: 2; grid-row: 3; display: flex; flex-direction: column; }
+  .pic #status { order: -1; margin: 0 0 6px; min-height: 3.2em; }
+  .pic .scope { flex-direction: column; }
+  .stamp { flex: none; width: 170px; }
+  .pic .win p { flex-basis: 100%; }
+}
+@media (max-width: 600px) { .pic .bar { gap: 6px; } .pic .bar button { padding: 0 9px; font-size: 15px; } }
+.pic .win { margin-top: 10px; }
