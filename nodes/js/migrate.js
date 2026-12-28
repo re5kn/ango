@@ -2,7 +2,7 @@
 //   graph … 作ったグラフ。「全部読んだ？」と NOT を「まだ残っている？」に置きかえる
 //   save  … 記録全体。ステージの削除と、ノード数の目標の変更に合わせる
 (function (root) {
-  const DEFS = (typeof require === 'function' ? require('./engine.js') : root.NODE_ENGINE).DEFS;
+  const { defOf } = typeof require === 'function' ? require('./engine.js') : root.NODE_ENGINE;
 
   function graph(old) {
     const g = JSON.parse(JSON.stringify(old));
@@ -19,7 +19,7 @@
     }
     replaceNot(g, newId);
 
-    g.nodes = g.nodes.filter((n) => DEFS[n.type]);
+    g.nodes = g.nodes.filter((n) => defOf(n, g.functions));
     const ok = new Set(g.nodes.map((n) => n.id));
     g.links = g.links.filter((l) => ok.has(l.from[0]) && ok.has(l.to[0]));
     return g;

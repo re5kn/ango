@@ -1,11 +1,12 @@
 // ノードエディタ（グラフを描いて、ドラッグで編集する部分）
-// 外から使う: const ed = NodeEditor(el, { onChange }); ed.load(graph, stage); ed.graph(); ed.showRun(...)
+// 外から使う: const ed = NodeEditor(el, { onChange, onView }); ed.load(graph, stage); ed.graph(); ed.showRun(...)
 (function () {
   const E = window.NODE_ENGINE;
   const DEFS = E.DEFS;
   const VERT = window.NODE_VERTICAL;
-  const CAT_NAME = { post: '郵便', flow: 'ながれ', var: '変数', math: '計算', logic: 'くらべる' };
-  const CAT_ORDER = ['post', 'flow', 'var', 'math', 'logic'];
+  const FN = window.NODE_FUNCTIONS;
+  const CAT_NAME = { post: '郵便', flow: 'ながれ', var: '変数', math: '計算', logic: 'くらべる', func: '関数' };
+  const CAT_ORDER = ['post', 'flow', 'var', 'math', 'logic', 'func'];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function NodeEditor(root, opts = {}) {
@@ -14,16 +15,24 @@
         <svg class="ne-wires" width="1" height="1"><g class="ne-links"></g><path class="ne-temp"/></svg>
         <div class="ne-nodes"></div>
       </div>
+      <div class="ne-box" hidden></div>
+      <div class="ne-note" role="status" hidden></div>
       <div class="ne-qmenu" hidden><input type="search" placeholder="ノードをさがす" aria-label="ノードをさがす"><div class="ne-qlist"></div></div>`;
     const world = root.querySelector('.ne-world');
     const nodesEl = root.querySelector('.ne-nodes');
     const linksEl = root.querySelector('.ne-links');
     const tempEl = root.querySelector('.ne-temp');
+    const boxEl = root.querySelector('.ne-box');
+    const noteEl = root.querySelector('.ne-note');
     const qmenu = root.querySelector('.ne-qmenu');
     const qinput = qmenu.querySelector('input');
     const qlist = qmenu.querySelector('.ne-qlist');
 
-    let g = { nodes: [], links: [] };
+    let prog = { nodes: [], links: [], functions: [] }; // グラフ全体（関数も）
+    let cur = null; // ひらいているグラフ。null はイベントグラフ、ほかは関数の id
+    let g = prog; // ひらいているグラフのノードと線
+    let views = {}; // グラフごとの、見ていた場所
+    let picking = false; // 範囲選択
     let stage = null;
     let view = { x: 40, y: 40, z: 1 };
     let sel = new Set();
@@ -32,11 +41,14 @@
     let redo = [];
     let locked = false;
     let vertical = false; // 縦向き：線が上から下へ流れる
-    let runInfo = { active: null, from: null, values: {}, error: null };
+    let run = null; // 実行のようす { stack, out, paths, error }
+    let runInfo = { active: null, from: null, path: '', out: {}, error: null }; // そのうち、ひらいているグラフの分
     let seq = 1;
 
     // ───── 基本 ─────
     const byId = (id) => g.nodes.find((n) => n.id === id);
+    const D = (n) => E.defOf(n, prog.functions);
+    const isFixed = (n) => n.type === 'start' || n.type === 'entry' || (n.type === 'ret' && D(n).ins.every((p) => p.kind !== 'exec'));
     // 置き場所は向きごとに別々におぼえる（横は x, y、縦は vx, vy）
     const posX = (n) => (vertical ? n.vx : n.x);
     const posY = (n) => (vertical ? n.vy : n.y);
@@ -48,7 +60,13 @@
       do id = 'n' + seq++; while (byId(id));
       return id;
     };
-    const snapshot = () => JSON.stringify(g);
+    const snapshot = () => JSON.stringify({ prog, cur });
+    function restore(s) {
+      const was = cur;
+      ({ prog, cur } = JSON.parse(s));
+      g = FN.graphOf(prog, cur);
+      if (was !== cur) showGraph(was);
+    }
     function commit() {
       undo.push(snapshot());
       if (undo.length > 80) undo.shift();
@@ -70,7 +88,7 @@
 
     // ───── 描画 ─────
     function nodeTitle(n) {
-      const d = DEFS[n.type];
+      const d = D(n);
       if (n.type === 'list') return stage && stage.list ? stage.list.name : d.title;
       return d.title;
     }
@@ -97,7 +115,7 @@
     }
 
     const nodeCls = (n) => {
-      const d = DEFS[n.type];
+      const d = D(n);
       const cls = ['ne-node', 'cat-' + d.cat];
       if (d.compact) cls.push('compact');
       if (n.type === 'get') cls.push('getter');
@@ -107,13 +125,14 @@
       return cls.join(' ');
     };
     const headHtml = (n) => {
-      const d = DEFS[n.type];
-      const ico = d.cat === 'event' ? '◆' : d.pure ? '' : 'ƒ';
-      return `<div class="ne-head"><span class="ne-ico">${ico}</span><span class="ne-title">${esc(nodeTitle(n))}</span>${d.hasVar ? varSelect(n) : ''}</div>`;
+      const d = D(n);
+      const ico = d.cat === 'event' || n.type === 'entry' ? '◆' : d.pure && n.type !== 'call' ? '' : 'ƒ';
+      const open = n.type === 'call' ? `<button class="ne-open" data-fn="${n.fn}" title="関数の中身をひらく">ひらく</button>` : '';
+      return `<div class="ne-head"><span class="ne-ico">${ico}</span><span class="ne-title">${esc(nodeTitle(n))}</span>${d.hasVar ? varSelect(n) : ''}${open}</div>`;
     };
     // 縦向きのノード：入力ピンは上のふち、出力ピンは下のふち
     function nodeHtmlV(n) {
-      const d = DEFS[n.type];
+      const d = D(n);
       const pins = (list, side) => (list.length ? `<div class="ne-pins ${side}">${list.map((p) => pinHtml(n, p, side)).join('')}</div>` : '');
       const mid = n.type === 'get' ? varSelect(n) : d.compact ? `<div class="ne-sym">${esc(d.sym)}</div>` : headHtml(n);
       return `<div class="${nodeCls(n)}" data-id="${n.id}" style="left:${n.vx}px;top:${n.vy}px" title="${esc(d.help || d.title)}">${pins(d.ins, 'in')}${mid}${pins(d.outs, 'out')}</div>`;
@@ -121,7 +140,7 @@
 
     function nodeHtml(n) {
       if (vertical) return nodeHtmlV(n);
-      const d = DEFS[n.type];
+      const d = D(n);
       const rows = Math.max(d.ins.length, d.outs.length);
       let body = '';
       for (let i = 0; i < rows; i++) {
@@ -177,7 +196,7 @@
         const a = pinPos(l.from[0], l.from[1], 'out');
         const b = pinPos(l.to[0], l.to[1], 'in');
         if (!a || !b) return;
-        const p = E.pinDef(byId(l.from[0]).type, 'out', l.from[1]);
+        const p = E.pinOf(byId(l.from[0]), 'out', l.from[1], prog.functions);
         const cls = ['ne-link', 'k-' + p.kind];
         if (selLink === i) cls.push('sel');
         if (runInfo.from && p.kind === 'exec' && runInfo.from[0] === l.from[0] && runInfo.from[1] === l.from[1]) cls.push('flow');
@@ -192,8 +211,9 @@
       const fmt = E.fmtFor(stage ? stage.mode : 'num');
       nodesEl.querySelectorAll('.ne-watch').forEach((el) => {
         const k = el.dataset.key;
-        if (k in runInfo.values) {
-          el.textContent = fmt(runInfo.values[k]);
+        const v = runInfo.out[runInfo.path + k];
+        if (typeof v === 'number' || typeof v === 'boolean') {
+          el.textContent = fmt(v);
           el.classList.add('on');
         } else {
           el.textContent = '';
@@ -232,8 +252,10 @@
     function entries() {
       if (!stage) return [];
       const list = [];
+      const inPure = cur && g.pure; // 計算だけの関数の中には、計算ノードだけ置ける
       for (const type of stage.nodes) {
         const d = DEFS[type];
+        if (inPure && !d.pure) continue;
         if (d.hasVar) {
           for (const v of stage.vars) list.push({ type, var: v.name, cat: d.cat, label: type === 'get' ? `${v.name}` : `セット ${v.name}` });
         } else if (type === 'list') {
@@ -242,12 +264,18 @@
           list.push({ type, cat: d.cat, label: d.sym && d.sym !== d.title ? `${d.title}（${d.sym}）` : d.title });
         }
       }
+      if (cur && !g.pure) list.push({ type: 'ret', fn: cur, cat: 'func', label: '結果を返す' });
+      for (const f of prog.functions) {
+        if (inPure && (!f.pure || f.id === cur)) continue;
+        list.push({ type: 'call', fn: f.id, cat: 'func', label: f.name });
+      }
       return list;
     }
     function addNode(entry, x, y) {
       const n = { id: newId(), type: entry.type };
       setPos(n, x, y);
       if (entry.var) n.var = entry.var;
+      if (entry.fn) n.fn = entry.fn;
       g.nodes.push(n);
       return n;
     }
@@ -260,7 +288,7 @@
         changed();
         return;
       }
-      const ids = [...sel].filter((id) => byId(id) && byId(id).type !== 'start');
+      const ids = [...sel].filter((id) => byId(id) && !isFixed(byId(id)));
       if (!ids.length) return;
       commit();
       g.nodes = g.nodes.filter((n) => !ids.includes(n.id));
@@ -276,7 +304,7 @@
       let list = entries();
       if (fromPin) {
         list = list.filter((e) => {
-          const d = DEFS[e.type];
+          const d = D(e);
           const pins = fromPin.side === 'out' ? d.ins : d.outs;
           return pins.some((p) => p.kind === fromPin.kind);
         });
@@ -315,7 +343,7 @@
       const up = fromPin && fromPin.side === 'in';
       const n = vertical ? addNode(e, w.x - 20, w.y - (up ? 90 : 8)) : addNode(e, w.x - (up ? 150 : 0), w.y - 16);
       if (fromPin) {
-        const d = DEFS[n.type];
+        const d = D(n);
         const pins = fromPin.side === 'out' ? d.ins : d.outs;
         const p = pins.find((pp) => pp.kind === fromPin.kind);
         addLink(fromPin, { id: n.id, pin: p.name, side: fromPin.side === 'out' ? 'in' : 'out', kind: p.kind });
@@ -339,6 +367,7 @@
 
     // ───── マウス・タッチ ─────
     let drag = null;
+    let tap = { id: null, t: 0 }; // ダブルタップで関数をひらく（押すたびに描きなおすので dblclick は使えない）
     root.addEventListener('pointerdown', (ev) => {
       if (ev.target.closest('.ne-qmenu')) return;
       if (!qmenu.hidden) closeMenu();
@@ -347,6 +376,22 @@
       const pinEl = ev.target.closest('.ne-pin');
       const nodeEl = ev.target.closest('.ne-node');
       const hit = ev.target.closest('.ne-hit');
+      const openEl = ev.target.closest('.ne-open');
+      if (openEl) { ev.preventDefault(); open(openEl.dataset.fn); return; }
+      if (nodeEl && !pinEl) {
+        const n = byId(nodeEl.dataset.id);
+        const twice = tap.id === n.id && ev.timeStamp - tap.t < 350;
+        tap = { id: n.id, t: ev.timeStamp };
+        if (twice && n.type === 'call') { ev.preventDefault(); open(n.fn); return; }
+      } else tap.id = null;
+      if ((picking || ev.shiftKey) && !locked && (!nodeEl || picking)) {
+        // 四角でかこんで選ぶ
+        drag = { kind: 'box', sx: ev.clientX, sy: ev.clientY, node: nodeEl && nodeEl.dataset.id };
+        selLink = null;
+        root.setPointerCapture(ev.pointerId);
+        ev.preventDefault();
+        return;
+      }
       if (pinEl && !locked) {
         const p = pinData(pinEl);
         if (ev.altKey || ev.ctrlKey || ev.metaKey) { breakPin(p); return; }
@@ -391,6 +436,13 @@
           if (el) { el.style.left = posX(o.n) + 'px'; el.style.top = posY(o.n) + 'px'; }
         }
         drawLinks();
+      } else if (drag.kind === 'box') {
+        const r = root.getBoundingClientRect();
+        boxEl.hidden = false;
+        boxEl.style.left = Math.min(ev.clientX, drag.sx) - r.left + 'px';
+        boxEl.style.top = Math.min(ev.clientY, drag.sy) - r.top + 'px';
+        boxEl.style.width = Math.abs(ev.clientX - drag.sx) + 'px';
+        boxEl.style.height = Math.abs(ev.clientY - drag.sy) + 'px';
       } else if (drag.kind === 'wire') {
         const w = toWorld(ev.clientX, ev.clientY);
         const a = drag.p.side === 'out' ? drag.start : w;
@@ -406,6 +458,7 @@
       if (!drag) return;
       const d = drag;
       drag = null;
+      if (d.kind === 'box') { endBox(d, ev); return; }
       if (d.kind === 'node' && d.moved && opts.onChange) opts.onChange();
       if (d.kind !== 'wire') return;
       const t = document.elementFromPoint(ev.clientX, ev.clientY);
@@ -419,6 +472,39 @@
         openMenu(ev.clientX, ev.clientY, d.p);
       } else tempEl.setAttribute('d', '');
     });
+    root.addEventListener('pointercancel', () => { drag = null; boxEl.hidden = true; tempEl.setAttribute('d', ''); });
+    function endBox(d, ev) {
+      boxEl.hidden = true;
+      const [x1, x2] = [Math.min(d.sx, ev.clientX), Math.max(d.sx, ev.clientX)];
+      const [y1, y2] = [Math.min(d.sy, ev.clientY), Math.max(d.sy, ev.clientY)];
+      if (x2 - x1 + y2 - y1 < 8) {
+        // 押しただけ：ノードなら選ぶ・外すを切りかえ、何もないところなら全部外す
+        if (d.node) { if (!sel.delete(d.node)) sel.add(d.node); } else sel.clear();
+      } else {
+        nodesEl.querySelectorAll('.ne-node').forEach((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.left < x2 && r.right > x1 && r.top < y2 && r.bottom > y1) sel.add(el.dataset.id);
+        });
+      }
+      render();
+      if (picking) note(sel.size ? `${sel.size}個 選択中 →「関数にまとめる」` : PICK_NOTE, true);
+    }
+    const PICK_NOTE = 'まとめるノードを、かこむか押して選ぼう';
+    function setPicking(v) {
+      if (locked && v) return;
+      picking = v;
+      root.classList.toggle('picking', v);
+      if (v) note(PICK_NOTE, true); else note('');
+      if (opts.onView) opts.onView();
+    }
+    // グラフの上に出すお知らせ。stay でなければ、しばらくして消える
+    let noteTimer = null;
+    function note(text, stay) {
+      clearTimeout(noteTimer);
+      noteEl.textContent = text;
+      noteEl.hidden = !text;
+      if (text && !stay) noteTimer = setTimeout(() => { noteEl.hidden = true; }, 7000);
+    }
     root.addEventListener('contextmenu', (ev) => {
       ev.preventDefault();
       if (locked) return;
@@ -453,6 +539,7 @@
       const n = byId(t.dataset.id);
       if (!n || locked) return;
       commit();
+      delete n.copy; // 書きかえたら、もう写しではない
       if (t.classList.contains('ne-var')) n.var = t.value;
       if (t.classList.contains('ne-val')) {
         const s = t.value.trim();
@@ -481,19 +568,19 @@
     function doUndo() {
       if (locked || !undo.length) return;
       redo.push(snapshot());
-      g = JSON.parse(undo.pop());
+      restore(undo.pop());
       sel.clear(); selLink = null;
       changed();
     }
     function doRedo() {
       if (locked || !redo.length) return;
       undo.push(snapshot());
-      g = JSON.parse(redo.pop());
+      restore(redo.pop());
       sel.clear(); selLink = null;
       changed();
     }
     function duplicate() {
-      const ids = [...sel].filter((id) => byId(id).type !== 'start');
+      const ids = [...sel].filter((id) => !isFixed(byId(id)));
       if (locked || !ids.length) return;
       commit();
       const map = {};
@@ -502,7 +589,7 @@
         map[id] = n.id = newId();
         // もう片方の向きの置き場所は、向きを変えたときに決めなおす
         const [x, y] = [posX(n) + 30, posY(n) + 30];
-        delete n.x; delete n.y; delete n.vx; delete n.vy;
+        delete n.x; delete n.y; delete n.vx; delete n.vy; delete n.copy;
         setPos(n, x, y);
         g.nodes.push(n);
       }
@@ -559,13 +646,13 @@
       const pos = VERT.layout(g, (id) => {
         const el = nodesEl.querySelector(`.ne-node[data-id="${id}"]`);
         return { w: el.offsetWidth, h: el.offsetHeight };
-      });
+      }, prog.functions);
       for (const n of g.nodes) setPos(n, pos[n.id].x, pos[n.id].y);
     }
     // ノードを左から順に並べる（実行線の深さで列を決める）
     function arrangeH() {
       const depth = {};
-      const start = g.nodes.find((n) => n.type === 'start');
+      const start = g.nodes.find((n) => n.type === 'start' || (n.type === 'entry' && !D(n).pure)) || g.nodes.find((n) => n.type === 'ret');
       const q = start ? [[start.id, 0]] : [];
       while (q.length) {
         const [id, dd] = q.shift();
@@ -573,21 +660,24 @@
         if (dd > 40) continue;
         depth[id] = dd;
         for (const l of g.links) {
-          const p = E.pinDef(byId(l.from[0]).type, 'out', l.from[1]);
+          const p = E.pinOf(byId(l.from[0]), 'out', l.from[1], prog.functions);
           if (l.from[0] === id && p.kind === 'exec' && depth[l.to[0]] === undefined) q.push([l.to[0], dd + 1]);
         }
       }
       // 計算ノードは、つながっている先の1つ左の列へ
       for (let k = 0; k < 6; k++) {
         for (const l of g.links) {
-          const p = E.pinDef(byId(l.from[0]).type, 'out', l.from[1]);
+          const p = E.pinOf(byId(l.from[0]), 'out', l.from[1], prog.functions);
           if (p.kind === 'exec' || depth[l.to[0]] === undefined) continue;
           const src = byId(l.from[0]);
-          if (!DEFS[src.type].pure) continue;
+          if (!D(src).pure) continue;
           const want = depth[l.to[0]] - 0.5;
           if (depth[src.id] === undefined || depth[src.id] > want) depth[src.id] = want;
         }
       }
+      // つながっていない入口も、いちばん左へ
+      const entry = g.nodes.find((n) => n.type === 'entry');
+      if (entry && D(entry).pure) depth[entry.id] = Math.min(...Object.values(depth)) - 1;
       const cols = {};
       for (const n of g.nodes) {
         const c = depth[n.id] === undefined ? 99 : depth[n.id];
@@ -624,32 +714,130 @@
 
     window.addEventListener('resize', () => drawLinks());
 
+    // ───── 関数 ─────
+    // グラフを切りかえたあとの表示。was は前にひらいていたグラフ
+    function showGraph(was) {
+      views[was || ''] = view;
+      sel.clear(); selLink = null;
+      closeMenu();
+      localRun();
+      render();
+      const v = views[cur || ''];
+      if (v) { view = v; applyView(); drawLinks(); } else { fit(false); }
+      if (opts.onView) opts.onView();
+    }
+    function open(fnId) {
+      const to = fnId && E.findFn(prog.functions, fnId) ? fnId : null;
+      if (to === cur) return;
+      const was = cur;
+      cur = to;
+      g = FN.graphOf(prog, cur);
+      if (picking) setPicking(false);
+      showGraph(was);
+    }
+    function createFn(spec) {
+      commit();
+      const f = FN.create(prog, spec);
+      changed();
+      open(f.id);
+      return f.id;
+    }
+    function updateFn(id, spec) {
+      commit();
+      FN.update(prog, id, spec);
+      changed();
+      if (opts.onView) opts.onView();
+    }
+    function removeFn(id) {
+      commit();
+      if (cur === id) open(null);
+      FN.remove(prog, id);
+      delete views[id];
+      sel.clear(); selLink = null;
+      changed();
+      if (opts.onView) opts.onView();
+    }
+    // 選んだノードを関数にまとめる。できたら関数の id を返す
+    function collapse() {
+      if (locked) return null;
+      if (!sel.size) { setPicking(true); return null; }
+      const before = snapshot();
+      const r = FN.collapse(prog, cur, [...sel]);
+      if (r.error) { note(r.error, picking); return null; }
+      undo.push(before);
+      if (undo.length > 80) undo.shift();
+      redo = [];
+      setPicking(false);
+      sel = new Set([r.call.id]);
+      changed();
+      if (opts.onView) opts.onView();
+      return r.fn.id;
+    }
+    // 実行のようすのうち、ひらいているグラフの分を取り出す。
+    // 関数の中を実行しているあいだ、呼び出した側のグラフでは呼び出しノードが光る
+    function localRun() {
+      runInfo = { active: null, from: null, path: '', out: {}, error: null };
+      if (!run) return;
+      const here = (run.stack || []).find((s) => s.fn === cur);
+      runInfo.out = run.out || {};
+      runInfo.path = here ? here.path : (cur && run.paths && run.paths[cur]) || '';
+      if (cur && !here && !(run.paths && run.paths[cur])) runInfo.out = {};
+      if (here) { runInfo.active = here.id; runInfo.from = here.from; }
+      if (run.error && run.error.fn === cur) { runInfo.error = run.error.id; runInfo.path = run.error.path; }
+    }
+
     return {
       load(graph, st) {
         stage = st;
-        g = JSON.parse(JSON.stringify(graph));
+        prog = JSON.parse(JSON.stringify(graph));
+        prog.functions = prog.functions || [];
+        cur = null;
+        g = prog;
+        views = {};
+        if (picking) setPicking(false);
+        note('');
         undo = []; redo = [];
         sel.clear(); selLink = null;
-        runInfo = { active: null, from: null, values: {}, error: null };
+        run = null;
+        localRun();
         closeMenu();
         render();
+        if (opts.onView) opts.onView();
         requestAnimationFrame(() => fit(false));
       },
-      graph: () => JSON.parse(JSON.stringify(g)),
+      graph() {
+        const out = JSON.parse(JSON.stringify(prog));
+        if (!out.functions.length) delete out.functions;
+        return out;
+      },
+      functions: () => JSON.parse(JSON.stringify(prog.functions)),
+      current: () => cur,
+      open,
+      createFn,
+      updateFn,
+      removeFn,
+      collapse,
+      nextName: () => FN.nextName(prog),
+      countCalls: (id) => FN.countCalls(prog, id),
+      picking: () => picking,
+      setPicking,
       entries,
       dropEntry,
       setVertical(v) {
         if (v === vertical) return;
         vertical = v;
+        views = {};
         root.classList.toggle('vertical', v);
         closeMenu();
         if (!g.nodes.length) return;
         render();
         requestAnimationFrame(() => fit(false));
       },
-      setLocked(v) { locked = v; root.classList.toggle('locked', v); },
+      setLocked(v) { if (v && picking) setPicking(false); locked = v; root.classList.toggle('locked', v); },
+      // info: { stack, out, paths, error: { fn, path, id } }（エンジンのイベントと状態から）
       showRun(info) {
-        runInfo = Object.assign({ active: null, from: null, values: {}, error: null }, info);
+        run = info;
+        localRun();
         nodesEl.querySelectorAll('.ne-node').forEach((el) => {
           el.classList.toggle('active', el.dataset.id === runInfo.active);
           el.classList.toggle('err', el.dataset.id === runInfo.error);
@@ -657,8 +845,10 @@
         drawLinks();
         showWatch();
       },
-      focusNode(id) {
-        const n = byId(id);
+      // 実行しているノード（まちがいがあれば、そのノード）が見えるようにする
+      focusRun() {
+        const id = runInfo.error || runInfo.active;
+        const n = id && byId(id);
         if (!n) return;
         const r = root.getBoundingClientRect();
         if (vertical) {

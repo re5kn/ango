@@ -18,6 +18,7 @@
   --c-var: #c77a1e;
   --c-math: #2e8a63;
   --c-logic: #8a3f8f;
+  --c-func: #5a55c8;
   --font: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Meiryo", sans-serif;
 }
 * { box-sizing: border-box; min-width: 0; }
@@ -55,11 +56,24 @@ body.running .palette { opacity: .5; pointer-events: none; }
 .cat-var { --cc: var(--c-var); }
 .cat-math { --cc: var(--c-math); }
 .cat-logic { --cc: var(--c-logic); }
+.cat-func { --cc: var(--c-func); }
+.pal-new { display: block; width: 100%; border: 1px dashed #5b6170; background: none; border-radius: 5px; padding: 5px 8px; font-size: 13px; font-weight: 700; color: var(--ink2); text-align: left; }
+.pal-new:hover { border-color: var(--c-func); color: var(--ink); }
 
 /* グラフ */
 .graph { position: relative; display: flex; flex-direction: column; min-height: 0; }
 .graph-bar { display: flex; align-items: center; gap: 4px; padding: 6px 10px; background: #1a1c22; border-bottom: 1px solid var(--line); flex: none; }
-.graph-name { white-space: nowrap; font-weight: 800; font-size: 13px; color: var(--ink2); margin-right: auto; }
+#btn-collapse { margin-right: auto; }
+.gb.on { background: var(--accent); border-color: var(--accent); color: #1b1404; }
+/* イベントグラフと関数のタブ */
+.tabs { display: flex; align-items: stretch; gap: 2px; padding: 0 8px; height: 34px; background: #14161a; border-bottom: 1px solid var(--line); flex: none; overflow-x: auto; scrollbar-width: none; }
+.tabs button { flex: none; white-space: nowrap; background: none; border: 0; padding: 0 12px; font-size: 13px; font-weight: 700; color: var(--ink2); }
+.tabs button:hover { color: var(--ink); }
+.tabs .tab { border-bottom: 3px solid transparent; }
+.tabs .tab.on { color: var(--ink); background: #23262d; border-bottom-color: var(--accent); }
+.tabs .tab i { font-style: normal; margin-right: 5px; color: #a7a3f0; }
+.tabs .tab-set { font-size: 12px; background: #23262d; margin-left: -2px; text-decoration: underline; text-underline-offset: 3px; }
+body.running .tabs .tab-add, body.running .tabs .tab-set { opacity: .5; }
 .gb { white-space: nowrap; flex: none; background: var(--panel2); border: 1px solid var(--line); border-radius: 5px; height: 28px; min-width: 32px; padding: 0 9px; font-size: 13px; font-weight: 700; }
 .gb:hover { border-color: var(--ink2); }
 body.running .gb { opacity: .5; }
@@ -70,6 +84,12 @@ body.running .gb { opacity: .5; }
     linear-gradient(#191b20 1px, transparent 1px), linear-gradient(90deg, #191b20 1px, transparent 1px);
 }
 .ne.locked::after { content: "実行中（編集するには ■ 停止）"; position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--accent); background: rgba(0,0,0,.5); padding: 2px 10px; border-radius: 4px; pointer-events: none; }
+.ne.picking { cursor: crosshair; }
+.ne.picking .ne-node, .ne.picking .ne-head { cursor: pointer; }
+.ne.picking .ne-pin, .ne.picking .ne-open, .ne.picking input, .ne.picking select { pointer-events: none; }
+.ne-box { position: absolute; z-index: 20; border: 1.5px dashed var(--accent); background: rgba(240, 180, 60, .12); pointer-events: none; }
+.ne-note { position: absolute; z-index: 30; left: 50%; top: 10px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); background: #2a2618; border: 1px solid var(--accent); border-radius: 6px; padding: 5px 12px; font-size: 13px; font-weight: 700; pointer-events: none; }
+.ne-box[hidden], .ne-note[hidden] { display: none; }
 .ne-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .ne-wires { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .ne-link, .ne-temp { fill: none; stroke-width: 2.5; }
@@ -92,6 +112,8 @@ body.running .gb { opacity: .5; }
 .ne-head { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px 6px 0 0; background: linear-gradient(90deg, var(--cc), color-mix(in srgb, var(--cc) 45%, #15171c)); font-weight: 800; color: #fff; cursor: grab; white-space: nowrap; }
 .ne-ico { font-size: 11px; opacity: .85; width: 10px; }
 .ne-head select { margin-left: auto; }
+.ne-open { margin-left: auto; flex: none; border: 1px solid rgba(255, 255, 255, .35); background: rgba(0, 0, 0, .3); color: #fff; border-radius: 4px; font-size: 11px; font-weight: 700; padding: 0 7px; line-height: 19px; }
+.ne-open:hover { background: rgba(0, 0, 0, .55); }
 .ne-body { padding: 5px 0 6px; }
 .ne-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 24px; }
 .ne-cell { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
@@ -242,6 +264,19 @@ body.running .gb { opacity: .5; }
 .modal-text ul { padding-left: 1.3em; }
 .modal-text h3 { margin-top: 1em; font-size: 15px; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.fn-name { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.fn-name input { flex: 1; }
+#fn-form input[type="text"], #fn-form select { height: 34px; background: #111317; color: var(--ink); border: 1px solid #454b58; border-radius: 6px; padding: 0 10px; font: inherit; }
+.fn-kind { margin: 10px 0; color: var(--ink2); font-size: 13px; }
+.fn-kind label { display: block; margin: 4px 0; }
+.fn-kind b { color: var(--ink); }
+.fn-pins { border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px 10px; margin: 10px 0 0; }
+.fn-pins legend { font-weight: 800; font-size: 13px; padding: 0 4px; }
+.fn-pins p { margin: 0 0 6px; font-size: 12px; color: var(--ink2); }
+.fn-pin { display: flex; gap: 6px; margin-bottom: 6px; }
+.fn-pin input { flex: 1; }
+.btn.small { height: 30px; line-height: 28px; padding: 0 12px; font-size: 13px; }
+#fn-del { margin-right: auto; }
 .talk { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
 .talk-face svg { width: 64px; height: 64px; }
 .talk-name { font-size: 12px; color: var(--ink2); font-weight: 700; }
@@ -279,10 +314,8 @@ body.running .gb { opacity: .5; }
   .palette { border-right: 0; }
   .pal-list { display: flex; flex-wrap: wrap; gap: 4px; max-height: 120px; }
   .pal-cat, .pal-foot { display: none; }
-  .pal-item { width: auto; margin: 0; }
+  .pal-item, .pal-new { width: auto; margin: 0; }
   .menubar { overflow-x: auto; }
-  .graph-name { display: none; }
-  .graph-bar { overflow-x: auto; gap: 3px; padding: 6px; }
+  .graph-bar { flex-wrap: wrap; gap: 4px; padding: 6px; }
   .gb { min-width: 28px; padding: 0 7px; }
-  #btn-dir { margin-right: auto; }
 }

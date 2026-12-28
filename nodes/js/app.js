@@ -29,8 +29,95 @@
       save.graphs[stage.id] = ed.graph();
       persist();
       updateStats();
+      renderPalette();
+      renderTabs();
+    },
+    onView() {
+      renderPalette();
+      renderTabs();
     },
   });
+
+  // ───── グラフのタブ（イベントグラフと関数） ─────
+  function renderTabs() {
+    const cur = ed.current();
+    const tab = (id, name) => `<button class="tab${id === cur ? ' on' : ''}" role="tab" aria-selected="${id === cur}" data-fn="${id || ''}">${id ? '<i>ƒ</i>' : ''}<span>${esc(name)}</span></button>${id && id === cur ? '<button class="tab-set" data-set>関数の設定</button>' : ''}`;
+    $('#tabs').innerHTML = tab(null, 'イベントグラフ') + ed.functions().map((f) => tab(f.id, f.name)).join('') + '<button class="tab-add" data-add title="新しい関数をつくる">＋ 関数</button>';
+    $('#btn-pick').classList.toggle('on', ed.picking());
+    const on = $('#tabs').querySelector('.tab.on');
+    const bar = $('#tabs');
+    const last = cur ? on.nextElementSibling : on; // 「関数の設定」まで見えるように
+    const x = on.offsetLeft - bar.offsetLeft;
+    if (x < bar.scrollLeft || last.offsetLeft - bar.offsetLeft + last.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = x - 20;
+  }
+  $('#tabs').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if (b.dataset.fn !== undefined) ed.open(b.dataset.fn || null);
+    else if (runner) setStatus('編集するには ■ 停止 を押してください', '');
+    else if (b.hasAttribute('data-add')) showFnModal(null);
+    else showFnModal(ed.current());
+  });
+  $('#btn-pick').addEventListener('click', () => ed.setPicking(!ed.picking()));
+  $('#btn-collapse').addEventListener('click', () => {
+    const id = ed.collapse();
+    if (id) showFnModal(id, true);
+  });
+
+  // 関数の設定。id が null なら新しくつくる。made は「まとめる」でできた直後
+  function showFnModal(id, made) {
+    const f = id ? ed.functions().find((k) => k.id === id) : { name: ed.nextName(), pure: false, ins: [], outs: [] };
+    const row = (p) => `<div class="fn-pin" data-id="${esc(p.id || '')}">
+        <input type="text" value="${esc(p.name)}" maxlength="12" aria-label="名前">
+        <select aria-label="種類"><option value="num"${p.kind === 'num' ? ' selected' : ''}>数</option><option value="bool"${p.kind === 'bool' ? ' selected' : ''}>はい/いいえ</option></select>
+        <button type="button" class="btn ghost small" data-rm>消す</button></div>`;
+    const list = (side, name, help) => `<fieldset class="fn-pins" data-side="${side}"><legend>${name}</legend><p>${help}</p><div class="fn-rows">${f[side].map(row).join('')}</div><button type="button" class="btn ghost small" data-more>＋ 足す</button></fieldset>`;
+    const calls = id ? ed.countCalls(id) : 0;
+    modal(`
+      <form id="fn-form">
+        <h2>${made ? '関数にまとめました' : id ? '関数の設定' : '新しい関数'}</h2>
+        ${made ? '<p>何をする関数か、わかる名前をつけよう。中身は、ノードの「ひらく」か上のタブで見られます。</p>' : ''}
+        <label class="fn-name">名前 <input type="text" id="fn-name" value="${esc(f.name)}" maxlength="16" data-focus></label>
+        ${id ? `<p class="fn-kind">${f.pure ? '計算の関数（白い実行線なし）' : '手順の関数（白い実行線あり）'}</p>` : `
+        <div class="fn-kind">
+          <label><input type="radio" name="fn-kind" value="exec" checked> <b>手順の関数</b>：白い実行線でつないで、読む・打つ・セットなどもできる</label>
+          <label><input type="radio" name="fn-kind" value="pure"> <b>計算の関数</b>：＋ や mod のように、値を計算するだけ</label>
+        </div>`}
+        ${list('ins', '引数（入ってくる値）', '呼び出す側からわたす値')}
+        ${list('outs', '結果（出ていく値）', '呼び出した側にかえす値')}
+        <div class="modal-foot">
+          ${id && !made ? '<button type="button" class="btn danger" id="fn-del">関数を消す</button>' : ''}
+          <button type="button" class="btn ghost" data-close>${made ? 'このまま' : 'やめる'}</button>
+          <button type="submit" class="btn">${id ? '決定' : 'つくる'}</button>
+        </div>
+      </form>`);
+    const form = $('#fn-form');
+    $('#fn-name').select();
+    form.addEventListener('click', (ev) => {
+      if (ev.target.closest('[data-rm]')) ev.target.closest('.fn-pin').remove();
+      const more = ev.target.closest('[data-more]');
+      if (more) {
+        const rows = more.previousElementSibling;
+        rows.insertAdjacentHTML('beforeend', row({ name: '', kind: 'num' }));
+        rows.lastElementChild.querySelector('input').focus();
+      }
+    });
+    form.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const pins = (side) => [...form.querySelectorAll(`[data-side="${side}"] .fn-pin`)].map((el) => ({ id: el.dataset.id || undefined, name: el.querySelector('input').value.trim() || '値', kind: el.querySelector('select').value }));
+      const spec = { name: $('#fn-name').value.trim(), ins: pins('ins'), outs: pins('outs') };
+      if (id) ed.updateFn(id, spec);
+      else ed.createFn(Object.assign(spec, { pure: form.elements['fn-kind'].value === 'pure' }));
+      closeModal();
+    });
+    if ($('#fn-del')) $('#fn-del').addEventListener('click', () => {
+      modal(`
+        <h2>「${esc(f.name)}」を消す</h2>
+        <p>関数の中身${calls ? `と、呼び出しているノード ${calls}個` : ''}を消します。↶ でもとに戻せます。</p>
+        <div class="modal-foot"><button class="btn ghost" data-close data-focus>やめる</button><button class="btn danger" id="fn-del-ok">消す</button></div>`);
+      $('#fn-del-ok').addEventListener('click', () => { closeModal(); ed.removeFn(id); });
+    });
+  }
 
   const defaultGraph = () => ({ nodes: [{ id: 'start', type: 'start', x: 40, y: 60 }], links: [] });
 
@@ -71,9 +158,13 @@
       html += `<div class="pal-cat">${ed.CAT_NAME[cat]}</div>`;
       html += items.map((e) => `<button class="pal-item cat-${cat}" data-i="${list.indexOf(e)}">${esc(e.label)}</button>`).join('');
     }
+    html += `${list.some((e) => e.cat === 'func') ? '' : `<div class="pal-cat">${ed.CAT_NAME.func}</div>`}<button class="pal-new" data-new>＋ 新しい関数</button>`;
     $('#palette').innerHTML = html;
     $('#palette').entries = list;
   }
+  $('#palette').addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-new]') && !runner) showFnModal(null);
+  });
   let pdrag = null;
   $('#palette').addEventListener('pointerdown', (ev) => {
     const b = ev.target.closest('.pal-item');
@@ -212,8 +303,8 @@
     if (ev.kind === 'error') { fail(ev); return false; }
     if (ev.kind === 'win') { win(); return false; }
     animate(ev, st);
-    ed.showRun({ active: ev.id, from: ev.from, values: st.out });
-    if (ev.id) ed.focusNode(ev.id);
+    ed.showRun({ stack: ev.stack, out: st.out, paths: st.paths });
+    ed.focusRun();
     return true;
   }
   function loop() {
@@ -249,7 +340,7 @@
     timer = null;
     runner = null;
     ed.setLocked(false);
-    ed.showRun({});
+    ed.showRun(null);
     document.body.classList.remove('running');
     if (stage) { resetRoom(); setStatus('', ''); }
   }
@@ -259,9 +350,15 @@
     if (ev.wrong !== undefined) tw.hold(ev.wrong, true);
     tw.shake();
     say('あれっ？', 'bad');
-    ed.showRun({ error: ev.id || null, values: runner ? runner.st.out : {} });
-    if (ev.id) ed.focusNode(ev.id);
+    showError(ev.at, runner && runner.st);
     setStatus(ev.message, 'err');
+  }
+
+  // まちがいのあったノードを赤くする。関数の中なら、その関数をひらく
+  function showError(at, st) {
+    if (at) ed.open(at.fn);
+    ed.showRun({ error: at, out: st ? st.out : {}, paths: st ? st.paths : {} });
+    ed.focusRun();
   }
 
   function win() {
@@ -278,7 +375,7 @@
         const keys = c.tiles ? `（鍵: ${stage.vars.filter((v) => v.tile !== undefined).map((v) => `${v.name}=${c.tiles[v.tile]}`).join(', ')}）` : '';
         say('おしい！', 'bad');
         setStatus(`お手本は通ったけど、確認テストで失敗しました${keys}。手紙 ${c.inbox.map(E.fmtFor(stage.mode)).join(' ')} のとき：${r.message}`, 'err');
-        ed.showRun({ error: r.errorId || null });
+        showError(r.errorAt, r);
         return;
       }
     }
@@ -366,6 +463,15 @@
           <li>Delete：選んだノード・線を消す　Ctrl+Z / Ctrl+Y：もとに戻す / やり直す　Ctrl+D：複製</li>
           <li><b>縦向きに／横向きに</b>：線の流れを「上から下」と「左から右」で切りかえます。はじめは画面の形に合わせます。置き場所は向きごとにおぼえています</li>
           <li>何もないところをドラッグで画面を動かす、ホイールで拡大・縮小</li>
+        </ul>
+        <h3>関数</h3>
+        <p>ノードが増えてきたら、ひとまとまりの仕事を<b>関数</b>という1つのノードにまとめられます。</p>
+        <ul>
+          <li><b>関数にまとめる</b>：「範囲選択」（パソコンでは Shift+ドラッグでも）でノードをかこんで押すと、選んだノードが関数になります。動きは変わりません</li>
+          <li><b>＋ 関数</b>：空の関数をつくって、中身を組み立てます。できた関数はノード一覧に出て、何度でも使えます</li>
+          <li><b>ひらく</b>（ダブルクリックでも）：関数の中身を見る・なおす。上のタブでイベントグラフにもどります</li>
+          <li><b>関数の設定</b>：名前・引数（入ってくる値）・結果（出ていく値）を変える</li>
+          <li>関数の中のノードは、何回使っても<b>1回だけ</b>数えます。入口・結果・呼び出しのノードと、呼び出しの手数は数えません</li>
         </ul>
         <h3>ルール</h3>
         <ul>
