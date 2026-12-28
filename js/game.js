@@ -3,7 +3,7 @@
   const LEVELS = window.CRYPTO_LEVELS;
   const { OPS, createState, step, runFast, programSize, genCase } = window.CRYPTO_VM;
   const ART = window.CRYPTO_ART;
-  const { THEMES, DEFAULT, words } = window.CRYPTO_THEMES;
+  const { THEMES, DEFAULT, tileHalf, words } = window.CRYPTO_THEMES;
   const $ = (s) => document.querySelector(s);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -19,7 +19,7 @@
   const theme = () => THEMES[themeId()];
   const say = (text) => words(themeId(), text);
   const opName = (op) => (theme().ops[op] || OPS[op]).name;
-  const opHelp = (op) => (theme().ops[op] || OPS[op]).help;
+  const opHelp = (op) => say((theme().ops[op] || OPS[op]).help);
 
   // ───── 値の表示 ─────
   const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -62,7 +62,6 @@
   const isUnlocked = (i) => save.unlockAll || i === 0 || LEVELS.slice(i - 1).some((lv) => save.cleared[lv.id]);
 
   function renderSelect() {
-    $('#title-art').innerHTML = ART.worker();
     $('#chk-unlock').checked = !!save.unlockAll;
     const box = $('#chapters');
     box.innerHTML = '';
@@ -118,7 +117,7 @@
       `<dt><span class="op-chip ${o.cat}">${opName(k)}</span></dt><dd>${opHelp(k)}</dd>`).join('');
     openModal(`
       <h2>命令の説明</h2>
-      <p>局員コロは<b>手に1つだけ</b>物を持てます。床のタイルにはメモを置いておけます。プログラムは上から順に実行され、ジャンプで行き先を変えられます。</p>
+      <p>${theme().hold || '局員コロは<b>手に1つだけ</b>物を持てます。床のタイルにはメモを置いておけます。'}プログラムは上から順に実行され、ジャンプで行き先を変えられます。</p>
       <dl class="help-list">${list}</dl>
       <p style="font-size:14px">プログラムの行はドラッグで並べかえ、×またはパネルの外にドラッグで削除できます。</p>
       <div class="btns"><button class="btn primary" data-close>とじる</button></div>`,
@@ -155,6 +154,7 @@
     $('#lvl-goal').innerHTML = `目標：命令数 <b>${level.goal.size}</b> 以下 ／ 手数 <b>${level.goal.steps}</b> 以下`;
     $('#worker-svg').innerHTML = ART.worker();
     buildTiles();
+    buildKeys();
     renderPalette();
     renderProgram();
     showScreen('game');
@@ -172,11 +172,30 @@
       const small = level.tiles.length > MANY;
       d.className = 'tile' + (small ? ' small' : '');
       d.id = 'tile-' + i;
-      d.style.left = c.x - (small ? 30 : 42) + 'px';
-      d.style.top = c.y - (small ? 30 : 42) + 'px';
+      const half = tileHalf(themeId(), level.tiles.length);
+      d.style.left = c.x - half.w + 'px';
+      d.style.top = c.y - half.h + 'px';
       d.innerHTML = `<span class="tnum">${i}</span><div class="tval"></div><span class="tname">${esc(t.name || '')}</span>`;
       box.appendChild(d);
     });
+  }
+
+  // タイプライターのキーボード。文字のステージは A〜Z、数のステージは 0〜9
+  function buildKeys() {
+    const rows = level.mode === 'letter' ? ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'] : ['01234', '56789'];
+    const box = $('#keys');
+    box.className = 'keys' + (level.mode === 'letter' ? '' : ' digits') + (level.tiles.length > MANY ? ' low' : '');
+    box.innerHTML = rows.map((r) => `<div>${[...r].map((k) => `<span data-key="${k}">${k}</span>`).join('')}</div>`).join('');
+  }
+
+  // 次に打つマスが印字位置に来るように紙を送る
+  function movePaper() {
+    if (!theme().machine) return;
+    const p = theme().paper(Math.min(st.outbox.length, st.expected.length - 1));
+    const room = $('#room');
+    room.style.setProperty('--dx', p.x + 'px');
+    room.style.setProperty('--dy', p.y + 'px');
+    room.style.setProperty('--feed', Math.min(speedMs() * 0.5, 260) + 'ms');
   }
 
   function renderRoom() {
@@ -194,6 +213,7 @@
       if (el) el.innerHTML = v === null ? '' : itemHTML(v, mode);
     });
     $('#hand').innerHTML = st.hand === null ? '' : itemHTML(st.hand, mode);
+    movePaper();
     $('#prog-size').textContent = `命令数 ${programSize(program)}`;
     setStatus();
   }
@@ -247,8 +267,64 @@
     }
   }
 
+  // ───── タイプライターの動き ─────
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const SLOT = { x: 380, y: 328 }; // 「手もと」の中央
+
+  // 値を from から to へ動かす
+  async function fly(v, from, to, ms) {
+    if (calm.matches) { await sleep(ms); return; }
+    const d = document.createElement('div');
+    d.className = 'fly';
+    d.innerHTML = itemHTML(v, level.mode);
+    $('#room').appendChild(d);
+    const at = (p) => ({ transform: `translate(${p.x - 28}px, ${p.y - 26}px)` });
+    d.animate([at(from), at(to)], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+    await sleep(ms);
+    d.remove();
+  }
+
+  // キーを押し、活字の棒が紙をたたく
+  async function strike(v, ms) {
+    const chars = [...fmtFor(level.mode)(v)];
+    const keys = chars.map((c) => document.querySelector(`#keys [data-key="${c}"]`)).filter(Boolean);
+    keys.forEach((k) => k.classList.add('down'));
+    if (!calm.matches) {
+      $('#typebar').animate([
+        { transform: 'rotate(-75deg)', opacity: 1 },
+        { transform: 'rotate(0deg)', opacity: 1, offset: 0.6, easing: 'ease-out' },
+        { transform: 'rotate(-75deg)', opacity: 1 },
+      ], { duration: ms, easing: 'ease-in' });
+    }
+    await sleep(ms * 0.6);
+    setTimeout(() => keys.forEach((k) => k.classList.remove('down')), ms * 0.4);
+  }
+
+  async function animateMachine(act) {
+    const base = speedMs();
+    if (!base) return;
+    const ms = Math.max(90, base * 0.6);
+    if (act.kind === 'inbox') {
+      await fly(act.value, theme().cellIn(level.inbox.length - st.inbox.length - 1), SLOT, ms);
+    } else if (act.kind === 'outbox') {
+      if (level.id === 'deliver' || level.id === 'caesar') peekEve();
+      await strike(act.value, ms);
+    } else if (act.kind === 'tile') {
+      const c = tileCenter(act.tile, level.tiles.length);
+      const t = $('#tile-' + act.tile);
+      t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash');
+      if (act.action === 'put') await fly(act.value, SLOT, c, ms);
+      else await fly(st.tiles[act.tile], c, SLOT, ms);
+    } else if (act.wrongValue !== undefined) {
+      await strike(act.wrongValue, ms);
+    }
+    renderRoom();
+    await sleep(base * 0.45);
+  }
+
   async function animate(act) {
     if (!act) return;
+    if (theme().machine) { await animateMachine(act); return; }
     const base = speedMs();
     switch (act.kind) {
       case 'inbox': // 取ったあとなので、残りの数から読んだ場所をもとめる
@@ -575,6 +651,8 @@
   // ───── 見た目の切りかえ ─────
   function applyTheme() {
     $('#room').dataset.theme = themeId();
+    $('#title-art').innerHTML = theme().machine ? ART.typewriter() : ART.worker();
+    $('#lead-main').textContent = theme().lead || '命令ブロックを並べて局員「コロ」を動かし、手紙を暗号にして届けよう。';
     const w = theme().words;
     [$('#label-in').innerHTML, $('#label-out').innerHTML] = w.short || [w.in, w.out];
     document.querySelectorAll('.theme-select').forEach((s) => { s.value = themeId(); });
@@ -587,6 +665,7 @@
     applyTheme();
     if (!level) return;
     buildTiles();
+    buildKeys();
     renderPalette();
     renderProgram();
     resetRun(true);
@@ -638,6 +717,7 @@
     bindEditor();
   }
 
+  $('#machine-svg').innerHTML = ART.machine;
   bind();
   applyTheme();
   renderSelect();

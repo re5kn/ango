@@ -99,18 +99,58 @@ button { font-family: inherit; }
 .cell.ghost .item { opacity: .22; }
 .cell.pop .item { animation: pop .25s; }
 
-/* 手紙に記入：便せんのマス目 */
-.room[data-theme=letter] .sheet { top: 74px; width: 356px; height: 164px; background: #fffaf0; border-radius: 3px; box-shadow: 0 5px 12px rgba(0,0,0,.35); }
-.room[data-theme=letter] .sheet.in { left: 14px; }
-.room[data-theme=letter] .sheet.out { right: 14px; }
-.room[data-theme=letter] .sheet.out::before { content: ''; position: absolute; inset: 0 0 auto; height: 6px; background: repeating-linear-gradient(115deg, #cf4a4a 0 14px, #fffaf0 14px 22px, #3f69b0 22px 36px, #fffaf0 36px 44px); }
-.room[data-theme=letter] .sheet-label { left: 30px; top: 7px; color: #6a5638; font-family: "Klee One", var(--font); }
-.room[data-theme=letter] .cell { border: 1.5px solid #d99a8b; }
-.room[data-theme=letter] .cell .item { font-family: "Klee One", var(--font); }
-.room[data-theme=letter] .cell .item b { font-size: 29px; color: #27406f; }
-.room[data-theme=letter] #outbox .item b { color: #26262c; }
+.platen, .strike, .typebar, .machine { display: none; }
+
+/* タイプライター：印字位置は動かず、紙とローラー（--dx, --dy）が動く。重なりは 紙 < 本体 < タイル < 手もと */
+.room[data-theme=letter] { background: linear-gradient(#3b4a6b, #33405c 330px, #262f45 330px, #262f45 336px, #8c6a48 336px, #6f5236); }
+.room[data-theme=letter] .wall { height: 100%; background: none; border: 0; }
+.room[data-theme=letter] .clock, .room[data-theme=letter] .pipe, .room[data-theme=letter] .worker-svg { display: none; }
+.room[data-theme=letter] .window { left: 14px; top: 112px; }
+.room[data-theme=letter] .poster { left: 690px; top: 110px; }
+.room[data-theme=letter] .sheet { background: #fffaf0; border-radius: 3px; box-shadow: 0 5px 12px rgba(0,0,0,.35); }
+.room[data-theme=letter] .sheet.in { left: 56px; right: 56px; top: 8px; height: 90px; }
+.room[data-theme=letter] .sheet.in::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: repeating-linear-gradient(115deg, #cf4a4a 0 14px, #fffaf0 14px 22px, #3f69b0 22px 36px, #fffaf0 36px 44px); }
+.room[data-theme=letter] .sheet.out { left: 228px; width: 304px; top: 158px; height: 212px; }
+.room[data-theme=letter] .sheet-label { left: 18px; top: 7px; font-size: 13px; color: #6a5638; }
+.room[data-theme=letter] .platen { display: block; position: absolute; left: 206px; width: 348px; top: 190px; height: 46px; border-radius: 8px; background: linear-gradient(#4a4f5e, #1d2029 45%, #12141b); }
+.room[data-theme=letter] .platen::before, .room[data-theme=letter] .platen::after { content: ''; position: absolute; top: 8px; width: 18px; height: 30px; border-radius: 5px; background: repeating-linear-gradient(#d8cdb4 0 3px, #a89c80 3px 5px); }
+.room[data-theme=letter] .platen::before { left: -18px; }
+.room[data-theme=letter] .platen::after { right: -18px; }
+.room[data-theme=letter] .platen { transform: translateX(var(--dx, 0)); transition: transform var(--feed, 0ms) ease-out; }
+.room[data-theme=letter] .sheet.out, .room[data-theme=letter] #outbox { transform: translate(var(--dx, 0), var(--dy, 0)); transition: transform var(--feed, 0ms) ease-out; }
+.room[data-theme=letter] .strike { display: block; position: absolute; left: 351px; top: 183px; width: 58px; height: 58px; border: 3px solid #c4473a; border-top-color: transparent; border-radius: 6px; }
+.room[data-theme=letter] .typebar { display: block; position: absolute; left: 376px; top: 212px; width: 8px; height: 100px; background: linear-gradient(90deg, #8d93a3, #d9dde6, #8d93a3); transform-origin: 50% 100%; opacity: 0; }
+.room[data-theme=letter] .typebar::before { content: ''; position: absolute; left: -7px; top: -12px; width: 22px; height: 24px; border-radius: 3px; background: #aeb4c2; border: 2px solid #5a6070; }
+.room[data-theme=letter] .machine { display: block; position: absolute; inset: 0; z-index: 2; }
+.room[data-theme=letter] .keys { position: absolute; left: 0; right: 0; top: 450px; display: grid; gap: 3px; justify-items: center; }
+.room[data-theme=letter] .keys div { display: flex; gap: 12px; }
+.room[data-theme=letter] .keys span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #1d2029; color: #f4efe1; border: 2px solid #d8cdb4; box-shadow: 0 3px 0 #6e1f19; font: bold 14px/1 "Special Elite", ui-monospace, monospace; }
+.room[data-theme=letter] .keys.digits { gap: 6px; }
+.room[data-theme=letter] .keys.digits div { gap: 20px; }
+.room[data-theme=letter] .keys.digits span { width: 42px; height: 42px; font-size: 20px; }
+.room[data-theme=letter] .keys.low { top: 471px; gap: 1px; }
+.room[data-theme=letter] .keys.low span { width: 25px; height: 25px; font-size: 12px; box-shadow: 0 2px 0 #6e1f19; }
+.room[data-theme=letter] .keys .down { background: #f0b54a; color: #1d2029; transform: translateY(3px); box-shadow: none; }
+.room[data-theme=letter] .cell .item b { font-family: "Klee One", var(--font); font-size: 29px; color: #27406f; }
+.room[data-theme=letter] #outbox .item b, .room[data-theme=letter] .hand .item b, .room[data-theme=letter] .tile .item b, .room[data-theme=letter] .fly .item b { font-family: "Special Elite", ui-monospace, "Courier New", monospace; color: #26262c; }
+.room[data-theme=letter] #inbox .cell { border: 1.5px solid #d99a8b; }
 .room[data-theme=letter] .cell.next { background: #ffeeb0; }
 .room[data-theme=letter] .cell.read::after { content: ''; position: absolute; left: 6px; right: 6px; top: 50%; border-top: 2px solid #cf4a4a; transform: rotate(-24deg); opacity: .6; }
+.room[data-theme=letter] .hand { left: 6px; top: 3px; }
+.room[data-theme=letter] .hand .item, .room[data-theme=letter] .fly .item, .room[data-theme=letter] .tile .item { border: 0; }
+.room[data-theme=letter] .hand .item::before, .room[data-theme=letter] .fly .item::before, .room[data-theme=letter] .tile .item::before { content: none; }
+.room[data-theme=letter] .hand .item b, .room[data-theme=letter] .fly .item b, .room[data-theme=letter] .tile .item b { margin-top: 0; }
+.room[data-theme=letter] .hand .item { height: 44px; box-shadow: none; }
+.fly { position: absolute; left: 0; top: 0; z-index: 6; }
+.room[data-theme=letter] .tile { z-index: 3; width: 76px; height: 60px; background: #e4d5b2; border-color: #6e1f19; }
+.room[data-theme=letter] .tile .item { height: 48px; background: none; box-shadow: none; }
+.room[data-theme=letter] .tile.small { width: 74px; height: 34px; border-width: 2px; border-radius: 6px; }
+.room[data-theme=letter] .tile.small .item { transform: none; width: auto; height: auto; flex-direction: row; gap: 3px; margin-left: 24px; }
+.room[data-theme=letter] .tile.small .item b { font-size: 18px; }
+.room[data-theme=letter] .tile.small .tnum { font-size: 9px; }
+.room[data-theme=letter] .tile.small .tname { left: 3px; right: auto; bottom: 1px; font-size: 11px; color: #5f5038; text-shadow: none; }
+.room[data-theme=letter] .bubble { left: 88px !important; bottom: 26px; }
+.room[data-theme=letter] .bubble::after { left: -10px; bottom: 16px; border: 8px solid transparent; border-right-color: #fff; border-left: 0; }
 
 /* 電信テープ：穴のあいた紙テープ */
 .room[data-theme=tape] { background: repeating-linear-gradient(90deg, rgba(0,0,0,.13) 0 2px, transparent 2px 76px), linear-gradient(#59493c, #46392f); }

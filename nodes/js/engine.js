@@ -21,7 +21,7 @@
   const DEFS = {
     start: { title: '仕事はじめ', cat: 'event', ins: [], outs: [X('then')], help: 'ここから実行がはじまる' },
     take: { title: '1つ読みとる', cat: 'post', ins: [X('in')], outs: [X('then'), N('value', '値')], help: '届いた手紙から次の1つを読む。もう読むものがなければ仕事おわり' },
-    send: { title: '書きこむ', cat: 'post', ins: [X('in'), N('value', '値')], outs: [X('then')], help: '値を送る手紙の次のマスに書く' },
+    send: { title: '打ちこむ', cat: 'post', ins: [X('in'), N('value', '値')], outs: [X('then')], help: '値を送る手紙の次の場所に打つ' },
     set: { title: 'セット', cat: 'var', hasVar: true, ins: [X('in'), N('value', '値')], outs: [X('then'), N('value', '')], help: '変数に値を入れる' },
     get: { title: '', cat: 'var', hasVar: true, pure: true, compact: true, ins: [], outs: [N('value', '')], help: '変数の値を取り出す' },
     while: {

@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ヒミツ郵便局 ブロック版</title>
-  <meta name="claude:search" content="暗号のしくみを学べるブロックプログラミングゲーム。色つきのブロックを組み合わせて郵便局の局員コロを動かし、届いた手紙の文字や数を暗号化・復号して、送る手紙に1文字ずつ書く。Scratch風のビジュアルプログラミング画面で、シーザー暗号やXORから、RSA、デジタル署名、ディフィー・ヘルマン鍵交換まで全20ステージ。">
+  <meta name="claude:search" content="暗号のしくみを学べるブロックプログラミングゲーム。色つきのブロックを組み合わせて、届いた手紙の文字や数を暗号化・復号し、赤いタイプライターで送る手紙に1文字ずつ打つ。Scratch風のビジュアルプログラミング画面で、シーザー暗号やXORから、RSA、デジタル署名、ディフィー・ヘルマン鍵交換まで全20ステージ。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Special+Elite&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="../js/typewriter.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -43,23 +44,10 @@
         <label class="speed">速さ <input type="range" id="speed" min="1" max="5" value="3"></label>
       </div>
 
-      <div class="stage-box" id="stage-box">
+      <div class="stage-box">
         <div class="stage" id="stage">
-          <div class="st-wall">
-            <div class="st-poster">ヒミツ<br>厳守</div>
-            <div class="st-clock"><i></i><i></i></div>
-            <div class="st-window" id="st-window"></div>
-          </div>
-          <div class="st-floor"></div>
-          <div class="letter in"><span>届いた手紙</span><div class="cells" id="inbox"></div></div>
-          <div class="letter out"><span>送る手紙</span><div class="cells" id="outbox"></div></div>
-          <div class="monitors" id="monitors"></div>
-          <div class="listmon" id="listmon"></div>
-          <div class="sprite" id="sprite">
-            <div class="carry" id="carry"></div>
-            <div class="bubble" id="bubble"></div>
-            <div class="sprite-svg" id="sprite-svg"></div>
-          </div>
+          <div class="st-window" id="st-window"></div>
+          <div class="st-poster">ヒミツ<br>厳守</div>
         </div>
       </div>
 
@@ -86,7 +74,7 @@
         <div class="select-art" id="select-art"></div>
         <div>
           <h1>ヒミツ郵便局 <small>ブロック版</small></h1>
-          <p>ブロックを組み合わせて局員コロを動かし、手紙を暗号にして届けよう。共通鍵暗号から公開鍵暗号まで、20のおしごとがあります。</p>
+          <p>ブロックを組み合わせてタイプライターを動かし、手紙を暗号にして届けよう。共通鍵暗号から公開鍵暗号まで、20のおしごとがあります。</p>
         </div>
       </div>
       <div id="chapters"></div>
@@ -105,6 +93,7 @@
   <script src="https://cdn.jsdelivr.net/npm/blockly@13.5.0/msg/ja.js"></script>
   <script src="../js/levels.js"></script>
   <script src="../js/art.js"></script>
+  <script src="../js/typewriter.js"></script>
   <script src="js/stages.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/blocks.js"></script>
