@@ -66,6 +66,7 @@ Scratch 風のブロックで遊べる別バージョンが `scratch/` にあり
 - `clock/js/engine.js` … 部品と動き
 - `clock/js/stages.js` … ステージ定義
 - `clock/js/wires.js` … 配線の通り道
+- `clock/js/vertical.js` … 縦向きの部品の形と並べ方（縦長の画面では自動で縦向き。置き場所は横が `x, y`、縦が `vx, vy`）
 - `clock/js/app.js` … 画面と編集
 - `clock/tests/solutions.js` … 模範解答の確認（`node clock/tests/solutions.js`）
 - `clock/tests/wires.js` … 配線の確認（`node clock/tests/wires.js`）

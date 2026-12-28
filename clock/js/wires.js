@@ -1,26 +1,37 @@
 // 回路図の配線（画面とは独立。node のテストからも使う）
-//   wires(links, rects) … links: [{ a: {x, y}, b: {x, y}, from, to }]（出力の足と入力の足の位置と、足の名前）
+//   wires(links, rects, { flow, max }) … links: [{ a: {x, y}, b: {x, y}, from, to }]（出力の足と入力の足の位置と、足の名前）
 //     rects: 部品の四角の一覧（足の先まで含む）
 //     { lines: [折れ線の点], paths: [線の path], dots: [分かれ目の点] } を返す
+//     flow: 'down' なら、縦向き（出力の足は下、入力の足は上）。max: 線を通してよい幅（縦向きなら右のふち）
 //     線は縦と横だけで、部品をよけて通す。同じ足の線は1本にまとめて分かれ目に点を打ち、別の線との交差は半円でまたぐ
 (function (root) {
   const LEAD = 18; // 部品の四角のうち、足だけがある幅
   const HOP = 5; // 交差をまたぐ半円の半径
 
-  function wires(links, rects) {
+  function wires(links, rects, { flow = 'right', max = Infinity } = {}) {
+    if (flow === 'down') {
+      // 縦と横を入れかえて解き、もとにもどす
+      const t = (p) => ({ x: p.y, y: p.x });
+      const r = solve(links.map((l) => ({ ...l, a: t(l.a), b: t(l.b) })), rects.map((q) => ({ x: q.y, y: q.x, w: q.h, h: q.w })), max, true);
+      return { lines: r.lines.map((ps) => ps.map(t)), paths: r.paths, dots: r.dots.map(t) };
+    }
+    return solve(links, rects, max, false);
+  }
+
+  function solve(links, rects, max, flip) {
     const boxes = rects.map((r) => ({ x1: r.x + LEAD - 3, x2: r.x + r.w - LEAD + 3, y1: r.y - 4, y2: r.y + r.h + 4 }));
     const nets = netsOf(links);
     const used = []; // 引いた線分 { h, c, lo, hi, net }
     const lines = [];
     const order = links.map(({ a, b }, i) => ({ i, a, b, net: nets[i], len: Math.abs(a.x - b.x) + Math.abs(a.y - b.y) }))
       .sort((p, q) => p.len - q.len || p.i - q.i);
-    const ys = [...new Set(boxes.flatMap((r) => [6, 14, 22, 30].flatMap((m) => [r.y1 - m, r.y2 + m])))];
+    const ys = [...new Set(boxes.flatMap((r) => [6, 14, 22, 30].flatMap((m) => [r.y1 - m, r.y2 + m])))].filter((y) => max === Infinity || (y >= 4 && y <= max - 4));
     for (const o of order) {
       const ps = route(o.a, o.b, boxes, ys, used, o.net);
       for (const s of segs(ps)) used.push(Object.assign(s, { net: o.net }));
       lines[o.i] = ps;
     }
-    const paths = lines.map((ps, i) => draw(ps, used.filter((s) => !s.h && s.net !== nets[i])));
+    const paths = lines.map((ps, i) => draw(ps, used.filter((s) => !s.h && s.net !== nets[i]), flip));
     return { lines, paths, dots: junctions(lines, nets) };
   }
 
@@ -131,8 +142,9 @@
     return dots;
   }
 
-  function draw(ps, across) {
-    let d = `M${ps[0].x},${ps[0].y}`;
+  function draw(ps, across, flip) {
+    const at = (x, y) => (flip ? `${y},${x}` : `${x},${y}`);
+    let d = `M${at(ps[0].x, ps[0].y)}`;
     for (let i = 1; i < ps.length; i++) {
       const [p, q] = [ps[i - 1], ps[i]];
       // 別の線との交差を半円でまたぐ（横の線のほうがまたぐ）
@@ -144,10 +156,10 @@
         for (const x of xs) {
           if (Math.abs(x - last) < HOP * 2 + 1) continue;
           last = x;
-          d += ` L${x - HOP * dir},${p.y} A${HOP},${HOP} 0 0 ${dir > 0 ? 1 : 0} ${x + HOP * dir},${p.y}`;
+          d += ` L${at(x - HOP * dir, p.y)} A${HOP},${HOP} 0 0 ${dir > 0 !== flip ? 1 : 0} ${at(x + HOP * dir, p.y)}`;
         }
       }
-      d += ` L${q.x},${q.y}`;
+      d += ` L${at(q.x, q.y)}`;
     }
     return d;
   }
