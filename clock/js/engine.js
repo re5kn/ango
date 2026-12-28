@@ -17,6 +17,9 @@
     mul: op('かける', '×', '2つの値をかける'),
     mod: op('あまり', 'mod', '上の値を下の値でわったあまり'),
     eq: op('等しい', '=', '同じなら 1、ちがえば 0 を出す'),
+    gt: op('より大きい', '>', '上の値が下の値より大きければ 1、ちがえば 0 を出す'),
+    xor: op('XOR', 'XOR', '2進数のけたごとに、ちがえば 1、同じなら 0 にする'),
+    rom: { name: '換字表', w: 100, h: 40, ins: { d: 20 }, out: 20, help: '入った文字を、表のとおりに置きかえて出す' },
     reg: { name: 'レジスタ', w: 100, h: 60, ins: { d: 20 }, out: 20, v: 0, help: '1クロック前に入ってきた値を出す。書いた数は、最初のクロックで出す値' },
     cnt: { name: 'カウンタ', w: 100, h: 40, ins: {}, out: 20, v: 2, help: 'クロックごとに 0, 1, 2… と数え、書いた数になる前に 0 にもどる' },
     mux: { name: '切りかえ', w: 90, h: 80, ins: { a: 20, b: 40, s: 60 }, out: 40, help: 'S が 0 なら上の値、それ以外なら下の値を出す' },
@@ -61,6 +64,14 @@
           break;
         }
         case 'eq': v = pin('a') === pin('b') ? 1 : 0; break;
+        case 'gt': v = pin('a') > pin('b') ? 1 : 0; break;
+        case 'xor': v = pin('a') ^ pin('b'); break;
+        case 'rom': {
+          const k = pin('d');
+          v = stage.table[k];
+          if (v === undefined) throw new CircuitError(`換字表に ${k} 番はありません。`, id);
+          break;
+        }
         case 'mux': v = pin('s') === 0 ? pin('a') : pin('b'); break;
         default: throw new CircuitError('知らない部品です。', id);
       }
