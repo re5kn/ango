@@ -33,6 +33,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 6px 20px 24px; }
 .bar button { height: 44px; padding: 0 14px; background: #fff; border: 2px solid var(--ink); border-radius: 4px; }
 .bar button.main { background: var(--wire); border-color: var(--wire); color: #fff; }
 .bar button:disabled { opacity: .4; cursor: default; }
+body.vertical .bar { position: sticky; top: 0; z-index: 2; background: var(--paper); padding: 6px 0; }
 .gap { flex: 1; }
 .bar input { width: 84px; height: 44px; font: inherit; font-size: 16px; border: 2px solid var(--ink); border-radius: 4px; padding: 0 8px; background: #fff; color: var(--ink); }
 .parts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
@@ -41,6 +42,8 @@ main { max-width: 1240px; margin: 0 auto; padding: 6px 20px 24px; }
 .parts svg { width: 54px; height: 40px; }
 .sheet { border: 2px solid var(--ink); overflow-x: auto; }
 #svg { display: block; width: 100%; min-width: 720px; user-select: none; background: var(--paper); }
+.sheet.vertical { max-width: 600px; margin: 0 auto; }
+.sheet.vertical #svg { min-width: 0; }
 #svg text, .parts text { fill: var(--ink); font: 700 14px "M PLUS Rounded 1c", "Hiragino Sans", sans-serif; text-anchor: middle; }
 #svg .small, .parts .small { font-size: 11px; }
 #svg .ref { font-size: 11px; fill: #6b7488; }

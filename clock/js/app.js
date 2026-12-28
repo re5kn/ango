@@ -4,10 +4,12 @@
   const STAGES = window.CLOCK_STAGES;
   const wires = window.CLOCK_WIRES.wires;
   const CHAPTERS = window.CLOCK_CHAPTERS;
+  const V = window.CLOCK_VERTICAL;
   const { PARTS } = E;
   const $ = (s) => document.querySelector(s);
   const svg = $('#svg');
-  const W = 960;
+  let vertical = false; // 縦向き：信号が上から下へ流れる
+  let W = 960;
   let H = 400; // 部品の多いステージでは高くする
   const KEY = 'himitsu-clock-v1';
   const save = { circuits: {}, best: {}, last: 0 };
@@ -26,16 +28,24 @@
   let drag = null;
 
   const part = (id) => c.parts.find((p) => p.id === id);
-  const outPos = (p) => ({ x: p.x + PARTS[p.type].w, y: p.y + PARTS[p.type].out });
-  const inPos = (p, k) => ({ x: p.x, y: p.y + PARTS[p.type].ins[k] });
+  // 大きさと足の場所。置き場所は、向きごとに別々におぼえる（横は x, y、縦は vx, vy）
+  const geo = (p) => (vertical ? V.GEO : PARTS)[p.type];
+  const X = (p) => (vertical ? p.vx : p.x);
+  const Y = (p) => (vertical ? p.vy : p.y);
+  const move = (p, x, y) => { if (vertical) { p.vx = x; p.vy = y; } else { p.x = x; p.y = y; } };
+  const outPos = (p) => (vertical ? { x: p.vx + geo(p).out, y: p.vy + geo(p).h } : { x: p.x + geo(p).w, y: p.y + geo(p).out });
+  const inPos = (p, k) => (vertical ? { x: p.vx + geo(p).ins[k], y: p.vy } : { x: p.x, y: p.y + geo(p).ins[k] });
+  const words = (t) => (vertical ? V.words(t) : t);
   // 画面に出す入力の足。OUT の「送る」は、使うステージだけ
   const insOf = (p) => Object.keys(PARTS[p.type].ins).filter((k) => k !== 'en' || stage.gate);
   const fresh = () => ({ parts: [{ id: 'in', type: 'in', x: 40, y: 80 }, { id: 'out', type: 'out', x: 820, y: 80 }], wires: [] });
 
   // ───── 部品の絵 ─────
+  const label = (p) => (PARTS[p.type].v === undefined ? '' : p.type === 'cnt' ? `0〜${Math.max(0, p.v - 1)}` : E.fmt('num', p.v));
+  const drawV = (p) => V.draw(p.type, { v: label(p), sym: PARTS[p.type].sym, gate: stage.gate });
   function draw(p) {
     const d = PARTS[p.type];
-    const v = d.v === undefined ? '' : p.type === 'cnt' ? `0〜${Math.max(0, p.v - 1)}` : E.fmt('num', p.v);
+    const v = label(p);
     const legs = insOf(p).map((k) => `M0 ${d.ins[k]}H26`).join('') + (d.out === null ? '' : `M${d.w - 26} ${d.out}H${d.w}`);
     let s = `<path class="leg" d="${legs}"/>`;
     if (p.type === 'in') s += '<path class="body" d="M0 4H54L70 20L54 36H0Z"/><text x="30" y="25">IN</text>';
@@ -55,10 +65,13 @@
   function render() {
     const links = c.wires.map((w) => ({ a: outPos(part(w.from)), b: inPos(part(w.to[0]), w.to[1]), from: w.from, to: w.to.join('.') }));
     // 部品番号の上も通らないように、上へ少し広げる
-    const rects = c.parts.map((p) => ({ x: p.x, y: p.y - 14, w: PARTS[p.type].w, h: PARTS[p.type].h + 14 }));
-    const r = wires(links, rects);
+    const rects = c.parts.map((p) => {
+      const d = geo(p);
+      return vertical ? { x: p.vx, y: p.vy + d.body[0] - 18, w: d.w, h: d.body[1] - d.body[0] + 36 } : { x: p.x, y: p.y - 14, w: d.w, h: d.h + 14 };
+    });
+    const r = wires(links, rects, vertical ? { flow: 'down', max: W } : {});
     const st = run && run.st;
-    let s = '<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3e7e0"/></pattern></defs><rect width="960" height="' + H + '" fill="url(#g)"/>';
+    let s = '<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3e7e0"/></pattern></defs><rect width="' + W + '" height="' + H + '" fill="url(#g)"/>';
     r.paths.forEach((d, i) => {
       const live = st && c.wires[i].from in st.values;
       s += `<path class="wire${live ? ' live' : ''}${sel && sel.wire === i ? ' sel' : ''}" d="${d}"/><path class="wire-hit" data-wire="${i}" d="${d}"/>`;
@@ -70,7 +83,7 @@
       const k = PREFIX[p.type] || 'U';
       if (!d.fixed) num[k] = (num[k] || 0) + 1;
       const cls = `part${sel && sel.part === p.id ? ' sel' : ''}${st && st.errorId === p.id ? ' err' : ''}`;
-      s += `<g class="${cls}" data-id="${p.id}" transform="translate(${p.x} ${p.y})"><title>${d.name}：${p.type === 'out' && !stage.gate ? '送る手紙' : d.help}</title><rect width="${d.w}" height="${d.h}" fill="transparent"/>${draw(p)}${d.fixed ? '' : `<text class="ref" x="${p.type === 'const' ? 27 : 45}" y="-5">${k}${num[k]}</text>`}</g>`;
+      s += `<g class="${cls}" data-id="${p.id}" transform="translate(${X(p)} ${Y(p)})"><title>${d.name}：${p.type === 'out' && !stage.gate ? '送る手紙' : words(d.help)}</title><rect width="${geo(p).w}" height="${geo(p).h}" fill="transparent"/>${vertical ? drawV(p) : draw(p)}${d.fixed ? '' : `<text class="ref" x="${vertical ? geo(p).ref : p.type === 'const' ? 27 : 45}" y="${vertical ? 13 : -5}">${k}${num[k]}</text>`}</g>`;
     }
     for (const p of c.parts) {
       const d = PARTS[p.type];
@@ -81,7 +94,8 @@
         const t = E.fmt(stage.mode === 'letter' && !['cnt', 'eq', 'gt'].includes(p.type) ? 'letter' : 'num', st.values[p.id]);
         const o = outPos(p);
         const w = 12 + t.length * 9;
-        s += `<g class="read" pointer-events="none"><rect x="${o.x - w / 2}" y="${o.y - 27}" width="${w}" height="19" rx="3"/><text x="${o.x}" y="${o.y - 13}">${t}</text></g>`;
+        const [x, y] = vertical ? [o.x + 5 + w / 2, o.y + 7] : [o.x, o.y]; // 縦向きでは、出力の足の右に出す
+        s += `<g class="read" pointer-events="none"><rect x="${x - w / 2}" y="${y - 27}" width="${w}" height="19" rx="3"/><text x="${x}" y="${y - 13}">${t}</text></g>`;
       }
     }
     svg.innerHTML = `${s}<path class="wire" id="temp" pointer-events="none"/>`;
@@ -110,18 +124,55 @@
     s += '<g class="want">';
     want.forEach((v, i) => { s += v === null ? none(X + i * D, 108) : cell(X + i * D, 108, E.fmt(stage.mode, v)); });
     $('#scope').innerHTML = `<svg width="${X + n * D + 8}" height="136">${s}</g></svg>`;
-    if (st.t > 6) $('#scope').scrollLeft = (st.t - 6) * D;
+    $('#scope').scrollLeft = Math.max(0, X + (st.t + 1) * D - $('#scope').clientWidth); // いまのクロックが見えるところまで送る
   }
 
   // ───── 編集 ─────
   function commit() { undo.push(JSON.stringify(c)); if (undo.length > 60) undo.shift(); }
   function changed() { stop(); save.circuits[stage.id] = c; persist(); render(); }
-  function status(t, cls = '') { $('#status').textContent = t; $('#status').className = cls; }
+  function status(t, cls = '') { $('#status').textContent = words(t); $('#status').className = cls; }
   function stop() { clearInterval(timer); timer = null; run = null; $('#win').hidden = true; $('#run').textContent = '▶ 動かす'; status(''); }
   function place(p, x, y) {
-    const d = PARTS[p.type];
-    p.x = Math.min(W - d.w - 10, Math.max(10, Math.round(x / 10) * 10));
-    p.y = Math.min(H - d.h - 10, Math.max(20, Math.round(y / 10) * 10));
+    const d = geo(p);
+    move(p, Math.min(W - d.w - 10, Math.max(10, Math.round(x / 10) * 10)), Math.min(H - d.h - 10, Math.max(20, Math.round(y / 10) * 10)));
+  }
+  // 空いている場所をさがして置く
+  function putFree(p) {
+    const d = geo(p);
+    const others = c.parts.filter((q) => q !== p && X(q) !== undefined);
+    const gap = vertical ? 40 : 16; // 上下のすきま。縦向きでは、ここを線が通る
+    const free = ([x, y]) => others.every((q) => x > X(q) + geo(q).w + 10 || x + d.w + 10 < X(q) || y >= Y(q) + geo(q).h + gap || y + d.h + gap <= Y(q));
+    const spots = [];
+    if (!vertical) {
+      for (let y = 170; y < H - 70; y += 90) for (let x = 200; x < 760; x += 130) spots.push([x, y]);
+      place(p, ...(spots.find(free) || [400, 300]));
+      return;
+    }
+    // 縦向き：いま見えているあたりから先にさがす。なければ紙を下にのばす
+    const r = svg.getBoundingClientRect();
+    const mid = r.width ? Math.min(H - 100, Math.max(100, ((window.innerHeight / 2 - r.top) * W) / r.width)) : 200;
+    for (let y = 120; y <= H - d.h - 10; y += 10) for (const x of [160, 40, 280]) spots.push([x, y]);
+    spots.sort((a, b) => Math.abs(a[1] + d.h / 2 - mid) - Math.abs(b[1] + d.h / 2 - mid));
+    const spot = spots.find(free);
+    if (!spot) H += 130;
+    place(p, ...(spot || [160, H - d.h - 10]));
+  }
+  // 紙の大きさ。縦向きでは、いちばん下の部品に合わせてのびる
+  function size() {
+    const big = stage.goal > 6;
+    W = vertical ? V.W : 960;
+    H = vertical ? Math.max(big ? 860 : 560, ...c.parts.map((p) => (p.vy === undefined ? 0 : p.vy + V.GEO[p.type].h + 10))) : big ? 540 : 400;
+  }
+  // いまの向きの場所が決まっていない部品を置く（別の向きで作った回路など）
+  function settle() {
+    size();
+    const mine = c.parts.filter((p) => !PARTS[p.type].fixed);
+    const lost = c.parts.filter((p) => X(p) === undefined);
+    if (lost.some((p) => PARTS[p.type].fixed) || (lost.length && lost.length === mine.length)) {
+      if (vertical) V.arrange(c, H); else V.arrangeH(c, PARTS, W, H);
+    } else lost.forEach(putFree);
+    size();
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   }
   function addPart(type) {
     commit();
@@ -129,12 +180,9 @@
     while (part('p' + n)) n++;
     const p = { id: 'p' + n, type };
     if (PARTS[type].v !== undefined) p.v = PARTS[type].v;
-    // 空いている場所をさがす
-    const free = (x, y) => c.parts.every((q) => x > q.x + PARTS[q.type].w + 10 || x + PARTS[type].w + 10 < q.x || y > q.y + PARTS[q.type].h + 16 || y + PARTS[type].h + 16 < q.y);
-    let spot = [400, 300];
-    find: for (let y = 170; y < H - 70; y += 90) for (let x = 200; x < 760; x += 130) if (free(x, y)) { spot = [x, y]; break find; }
-    place(p, ...spot);
     c.parts.push(p);
+    putFree(p);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     sel = { part: p.id };
     changed();
   }
@@ -158,7 +206,7 @@
     sel = null;
     changed();
   }
-  function doUndo() { if (undo.length) { c = JSON.parse(undo.pop()); sel = null; changed(); } }
+  function doUndo() { if (undo.length) { c = JSON.parse(undo.pop()); sel = null; settle(); changed(); } }
   const at = (ev) => { const r = svg.getBoundingClientRect(); return { x: ((ev.clientX - r.left) * W) / r.width, y: ((ev.clientY - r.top) * H) / r.height }; };
   // 指やマウスにいちばん近い足（26 以内）
   function nearPin(m, want) {
@@ -188,7 +236,7 @@
     } else if (g) {
       const p = part(g.dataset.id);
       sel = { part: p.id };
-      drag = { part: p, dx: m.x - p.x, dy: m.y - p.y, before: JSON.stringify(c) };
+      drag = { part: p, dx: m.x - X(p), dy: m.y - Y(p), before: JSON.stringify(c) };
       render();
     } else { sel = w ? { wire: +w.dataset.wire } : null; render(); return; }
     svg.setPointerCapture(ev.pointerId);
@@ -198,12 +246,12 @@
     if (!drag) return;
     const m = at(ev);
     if (drag.pin) {
-      const mid = Math.round((drag.from.x + m.x) / 2);
-      $('#temp').setAttribute('d', `M${drag.from.x} ${drag.from.y}H${mid}V${m.y}H${m.x}`);
+      const f = drag.from;
+      $('#temp').setAttribute('d', vertical ? `M${f.x} ${f.y}V${Math.round((f.y + m.y) / 2)}H${m.x}V${m.y}` : `M${f.x} ${f.y}H${Math.round((f.x + m.x) / 2)}V${m.y}H${m.x}`);
     } else {
-      const [x, y] = [drag.part.x, drag.part.y];
+      const [x, y] = [X(drag.part), Y(drag.part)];
       place(drag.part, m.x - drag.dx, m.y - drag.dy);
-      if (drag.part.x !== x || drag.part.y !== y) { drag.moved = true; render(); }
+      if (X(drag.part) !== x || Y(drag.part) !== y) { drag.moved = true; render(); }
     }
   });
   svg.addEventListener('pointerup', (ev) => {
@@ -240,6 +288,7 @@
     if (st.status === 'error') { halt(); status(st.message, 'bad'); }
     if (st.status === 'win') { halt(); finish(); }
     render();
+    if (vertical && st.status !== 'run') $('#status').scrollIntoView({ block: 'center' }); // 回路図が長くて結果が見えないことがある
     return st.status === 'run';
   }
   function halt() { clearInterval(timer); timer = null; $('#run').textContent = '▶ 動かす'; }
@@ -287,20 +336,42 @@
     idx = i;
     stage = STAGES[i];
     save.last = stage.id;
-    H = stage.goal > 6 ? 540 : 400;
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     c = save.circuits[stage.id] || fresh();
     if (!stage.gate) c.wires = c.wires.filter((w) => w.to[1] !== 'en'); // 見えない足に、前につないだ線を残さない
+    settle();
     undo = [];
     sel = null;
     persist();
     $('#title').textContent = `${i + 1}. ${stage.title}`;
-    $('#text').innerHTML = `${stage.text}${stage.goal ? ` 目標は部品 ${stage.goal}個。` : ''}`;
     $('#table').innerHTML = stage.table ? stage.table.map((v, k) => `<span>${E.fmt('letter', k)}<b>${E.fmt('letter', v)}</b></span>`).join('') : '';
-    $('#parts').innerHTML = stage.parts.map((t) => { const d = PARTS[t]; return `<button data-type="${t}" title="${d.help}"><svg viewBox="0 0 ${d.w} ${d.h}">${draw({ type: t, v: d.v })}</svg>${d.name}</button>`; }).join('');
+    $('#parts').innerHTML = stage.parts.map((t) => { const d = PARTS[t]; return `<button data-type="${t}"><svg viewBox="0 0 ${d.w} ${d.h}">${draw({ type: t, v: d.v })}</svg>${d.name}</button>`; }).join('');
+    texts();
     nav();
     render();
   }
+  function texts() {
+    $('#text').innerHTML = `${words(stage.text)}${stage.goal ? ` 目標は部品 ${stage.goal}個。` : ''}`;
+    for (const b of document.querySelectorAll('#parts button')) b.title = words(PARTS[b.dataset.type].help);
+    $('#dir').textContent = vertical ? '横向きに' : '縦向きに';
+    $('#sheet').classList.toggle('vertical', vertical);
+    document.body.classList.toggle('vertical', vertical);
+  }
+  // ふだんは画面に合わせる（縦長の画面なら縦向き）。ボタンで選んだ向きがあればそちら
+  const tall = window.matchMedia('(max-width: 600px), (max-width: 1100px) and (orientation: portrait)');
+  const wantV = () => (save.dir ? save.dir === 'v' : tall.matches);
+  function turn() {
+    if (vertical === wantV()) return;
+    vertical = !vertical;
+    drag = null;
+    settle();
+    persist();
+    texts();
+    if (run && run.st.status === 'error') status(run.st.message, 'bad');
+    render();
+  }
+  $('#dir').addEventListener('click', () => { save.dir = vertical ? 'h' : 'v'; turn(); });
+  tall.addEventListener('change', turn);
+  vertical = wantV();
   $('#parts').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) addPart(b.dataset.type); });
   open(Math.max(0, STAGES.findIndex((s) => s.id === save.last)));
 })();
