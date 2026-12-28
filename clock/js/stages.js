@@ -11,7 +11,7 @@
     },
     {
       id: 'caesar', title: 'シーザー暗号', mode: 'letter', inbox: L('PIZZA'), parts: ['const', 'add'], goal: 2,
-      text: '全部の文字を3つ後ろにずらそう（A→D）。Z をこえると A にもどる。',
+      text: '全部の文字を3つ後ろにずらそう（A→D）。Z をこえると A にもどる。定数の数は、置いた部品を押すと右上に出る「値」で変えられる。',
       gen: () => rnd(6, 26), solve: (x) => x.map((v) => mod(v + 3, 26)),
     },
     {
