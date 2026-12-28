@@ -5,7 +5,6 @@
   const DEFS = E.DEFS;
   const VERT = window.NODE_VERTICAL;
   const FN = window.NODE_FUNCTIONS;
-  const CIRC = window.NODE_CIRCUIT;
   const CAT_NAME = { post: '郵便', flow: 'ながれ', var: '変数', math: '計算', logic: 'くらべる', func: '関数' };
   const CAT_ORDER = ['post', 'flow', 'var', 'math', 'logic', 'func'];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,7 +15,6 @@
         <svg class="ne-wires" width="1" height="1"><g class="ne-links"></g><path class="ne-temp"/></svg>
         <div class="ne-nodes"></div>
       </div>
-      <div class="ne-title-block" aria-hidden="true"></div>
       <div class="ne-box" hidden></div>
       <div class="ne-note" role="status" hidden></div>
       <div class="ne-qmenu" hidden><input type="search" placeholder="ノードをさがす" aria-label="ノードをさがす"><div class="ne-qlist"></div></div>`;
@@ -43,7 +41,6 @@
     let redo = [];
     let locked = false;
     let vertical = false; // 縦向き：線が上から下へ流れる
-    let look = 'node'; // 見た目：node（ふつう）・sheet（紙の回路図）・board（プリント基板）
     let run = null; // 実行のようす { stack, out, paths, error }
     let runInfo = { active: null, from: null, path: '', out: {}, error: null }; // そのうち、ひらいているグラフの分
     let seq = 1;
@@ -56,7 +53,6 @@
     const posX = (n) => (vertical ? n.vx : n.x);
     const posY = (n) => (vertical ? n.vy : n.y);
     const setPos = (n, x, y) => {
-      if (look !== 'node') { x = Math.round(x / 10) * 10; y = Math.round(y / 10) * 10; } // 線がまっすぐになるように格子にそろえる
       if (vertical) { n.vx = Math.round(x); n.vy = Math.round(y); } else { n.x = Math.round(x); n.y = Math.round(y); }
     };
     const newId = () => {
@@ -112,7 +108,7 @@
         val = `<input class="ne-val" data-id="${n.id}" data-pin="${p.name}" value="${esc(v)}" inputmode="numeric" aria-label="${esc(p.label || '数')}">`;
       }
       const lbl = p.label ? `<span class="ne-lbl">${esc(p.label)}</span>` : '';
-      const dot = `<span class="ne-pin k-${p.kind}${linked ? ' on' : ''}" data-id="${n.id}" data-pin="${p.name}" data-side="${side}" data-kind="${p.kind}">${p.kind === 'exec' ? `<svg viewBox="0 0 12 12"><path d="M1 1H6L11 6L6 11H1Z"/></svg>${look === 'node' ? '' : '<span class="ne-end"></span>'}` : '<i></i>'}</span>${look !== 'node' && side === 'in' && p.kind === 'exec' ? '<svg class="ne-clk" viewBox="0 0 8 12"><path d="M0 1L7 6L0 11"/></svg>' : ''}`;
+      const dot = `<span class="ne-pin k-${p.kind}${linked ? ' on' : ''}" data-id="${n.id}" data-pin="${p.name}" data-side="${side}" data-kind="${p.kind}">${p.kind === 'exec' ? '<svg viewBox="0 0 12 12"><path d="M1 1H6L11 6L6 11H1Z"/></svg>' : '<i></i>'}</span>`;
       const badge = side === 'out' && p.kind !== 'exec' ? `<span class="ne-watch" data-key="${n.id}.${p.name}"></span>` : '';
       if (vertical) return `<span class="ne-cell ${side} k-${p.kind}">${dot}${lbl}${val}${badge}</span>`;
       return side === 'in' ? `<span class="ne-cell in">${dot}${lbl}${val}</span>` : `<span class="ne-cell out">${badge}${lbl}${dot}</span>`;
@@ -120,7 +116,7 @@
 
     const nodeCls = (n) => {
       const d = D(n);
-      const cls = ['ne-node', 'cat-' + d.cat, 't-' + n.type];
+      const cls = ['ne-node', 'cat-' + d.cat];
       if (d.compact) cls.push('compact');
       if (n.type === 'get') cls.push('getter');
       if (sel.has(n.id)) cls.push('sel');
@@ -130,20 +126,16 @@
     };
     const headHtml = (n) => {
       const d = D(n);
-      const ico = look !== 'node' ? CIRC.glyph(n.type) : d.cat === 'event' || n.type === 'entry' ? '◆' : d.pure && n.type !== 'call' ? '' : 'ƒ';
+      const ico = d.cat === 'event' || n.type === 'entry' ? '◆' : d.pure && n.type !== 'call' ? '' : 'ƒ';
       const open = n.type === 'call' ? `<button class="ne-open" data-fn="${n.fn}" title="関数の中身をひらく">ひらく</button>` : '';
       return `<div class="ne-head"><span class="ne-ico">${ico}</span><span class="ne-title">${esc(nodeTitle(n))}</span>${d.hasVar ? varSelect(n) : ''}${open}</div>`;
     };
-    // 回路図の見た目のときの、部品番号と計算ノードの記号
-    let refs = {};
-    const refAttr = (n) => (refs[n.id] ? ` data-ref="${refs[n.id]}"` : '');
-    const shape = (n) => (look !== 'node' && D(n).compact && n.type !== 'get' ? CIRC.symbol(n.type, vertical) : '');
     // 縦向きのノード：入力ピンは上のふち、出力ピンは下のふち
     function nodeHtmlV(n) {
       const d = D(n);
       const pins = (list, side) => (list.length ? `<div class="ne-pins ${side}">${list.map((p) => pinHtml(n, p, side)).join('')}</div>` : '');
       const mid = n.type === 'get' ? varSelect(n) : d.compact ? `<div class="ne-sym">${esc(d.sym)}</div>` : headHtml(n);
-      return `<div class="${nodeCls(n)}" data-id="${n.id}"${refAttr(n)} style="left:${n.vx}px;top:${n.vy}px" title="${esc(d.help || d.title)}">${shape(n)}${pins(d.ins, 'in')}${mid}${pins(d.outs, 'out')}</div>`;
+      return `<div class="${nodeCls(n)}" data-id="${n.id}" style="left:${n.vx}px;top:${n.vy}px" title="${esc(d.help || d.title)}">${pins(d.ins, 'in')}${mid}${pins(d.outs, 'out')}</div>`;
     }
 
     function nodeHtml(n) {
@@ -162,11 +154,10 @@
       } else {
         head = headHtml(n);
       }
-      return `<div class="${nodeCls(n)}" data-id="${n.id}"${refAttr(n)} style="left:${n.x}px;top:${n.y}px" title="${esc(d.help || d.title)}">${shape(n)}${head}<div class="ne-body">${body}</div></div>`;
+      return `<div class="${nodeCls(n)}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px" title="${esc(d.help || d.title)}">${head}<div class="ne-body">${body}</div></div>`;
     }
 
     function render() {
-      refs = look === 'node' ? {} : CIRC.refs(g.nodes);
       nodesEl.innerHTML = g.nodes.map(nodeHtml).join('');
       if (g.nodes.some((n) => !Number.isFinite(posX(n)) || !Number.isFinite(posY(n)))) {
         // この向きではまだ置き場所のないノードがある（別の向きで作ったグラフ）
@@ -187,41 +178,11 @@
       return { x: posX(n) + (a.left + a.width / 2 - b.left) / view.z, y: posY(n) + (a.top + a.height / 2 - b.top) / view.z };
     }
     const curve = (a, b) => {
-      if (look !== 'node') {
-        const [mx, my] = [Math.round((a.x + b.x) / 2), Math.round((a.y + b.y) / 2)];
-        return vertical ? `M${a.x},${a.y} V${my} H${b.x} V${b.y}` : `M${a.x},${a.y} H${mx} V${b.y} H${b.x}`;
-      }
       if (vertical) return VERT.curve(a, b);
       const dx = Math.max(40, Math.abs(b.x - a.x) * 0.5);
       return `M${a.x},${a.y} C${a.x + dx},${a.y} ${b.x - dx},${b.y} ${b.x},${b.y}`;
     };
-    const linkCls = (l, i, kind) => {
-      const cls = ['ne-link', 'k-' + kind];
-      if (selLink === i) cls.push('sel');
-      if (runInfo.from && kind === 'exec' && runInfo.from[0] === l.from[0] && runInfo.from[1] === l.from[1]) cls.push('flow');
-      return cls.join(' ');
-    };
-    // 回路図の線：全部の線をまとめて引く
-    function drawCircuit() {
-      const round = (p) => ({ x: Math.round(p.x), y: Math.round(p.y) });
-      const list = [];
-      g.links.forEach((l, i) => {
-        const a = pinPos(l.from[0], l.from[1], 'out');
-        const b = pinPos(l.to[0], l.to[1], 'in');
-        if (a && b) list.push({ i, l, a: round(a), b: round(b), from: l.from.join('.'), to: l.to.join('.'), kind: E.pinOf(byId(l.from[0]), 'out', l.from[1], prog.functions).kind });
-      });
-      const rects = [...nodesEl.querySelectorAll('.ne-node')].map((el) => {
-        const n = byId(el.dataset.id);
-        return { x: posX(n), y: posY(n), w: el.offsetWidth, h: el.offsetHeight };
-      });
-      const w = CIRC.wires(list, rects, { vertical, corner: look === 'board' ? 'cut' : 'square', hop: look === 'sheet' });
-      const kindAt = (p) => list[w.lines.findIndex((ps) => ps.some((q) => q.x === p.x && q.y === p.y))].kind;
-      linksEl.innerHTML = list.map((o, k) => `<path class="ne-hit" data-link="${o.i}" d="${w.paths[k]}"/><path class="${linkCls(o.l, o.i, o.kind)}" d="${w.paths[k]}"/>`).join('')
-        + w.dots.map((p) => `<circle class="ne-dot k-${kindAt(p)}" cx="${p.x}" cy="${p.y}" r="${look === 'board' ? 6 : 4}"/>`).join('');
-      root.querySelector('.ne-title-block').innerHTML = `<b>${esc(stage ? stage.title : '')}</b><span>${cur ? `関数 ${esc(g.name)}` : 'ヒミツ郵便局 配線図'}</span><span>部品 ${E.countNodes(prog)}</span>`;
-    }
     function drawLinks() {
-      if (look !== 'node') { drawCircuit(); return; }
       let html = '';
       const rects = {};
       const used = [];
@@ -236,10 +197,13 @@
         const b = pinPos(l.to[0], l.to[1], 'in');
         if (!a || !b) return;
         const p = E.pinOf(byId(l.from[0]), 'out', l.from[1], prog.functions);
+        const cls = ['ne-link', 'k-' + p.kind];
+        if (selLink === i) cls.push('sel');
+        if (runInfo.from && p.kind === 'exec' && runInfo.from[0] === l.from[0] && runInfo.from[1] === l.from[1]) cls.push('flow');
         const d = vertical
           ? VERT.route({ x: a.x, y: a.y, id: l.from[0], kind: p.kind }, { x: b.x, y: b.y, id: l.to[0] }, rects, used)
           : curve(a, b);
-        html += `<path class="ne-hit" data-link="${i}" d="${d}"/><path class="${linkCls(l, i, p.kind)}" d="${d}"/>`;
+        html += `<path class="ne-hit" data-link="${i}" d="${d}"/><path class="${cls.join(' ')}" d="${d}"/>`;
       });
       linksEl.innerHTML = html;
     }
@@ -678,18 +642,11 @@
     }
     // 今の向きで並べる
     function arrange() {
-      if (!vertical && look === 'node') { arrangeH(); return; }
-      const box = (id) => {
+      if (!vertical) { arrangeH(); return; }
+      const pos = VERT.layout(g, (id) => {
         const el = nodesEl.querySelector(`.ne-node[data-id="${id}"]`);
         return { w: el.offsetWidth, h: el.offsetHeight };
-      };
-      if (!vertical) {
-        // 回路図の横向き：縦向きの並べ方を、縦と横を入れかえて使う
-        const pos = VERT.layout(g, (id) => { const b = box(id); return { w: b.h, h: b.w }; }, prog.functions, { gap: 40, indent: 0, row: 330, side: 34, between: 30 });
-        for (const n of g.nodes) setPos(n, pos[n.id].y, pos[n.id].x);
-        return;
-      }
-      const pos = VERT.layout(g, box, prog.functions);
+      }, prog.functions);
       for (const n of g.nodes) setPos(n, pos[n.id].x, pos[n.id].y);
     }
     // ノードを左から順に並べる（実行線の深さで列を決める）
@@ -875,15 +832,6 @@
         if (!g.nodes.length) return;
         render();
         requestAnimationFrame(() => fit(false));
-      },
-      setLook(v) {
-        if (v === look) return;
-        look = v;
-        root.classList.toggle('circuit', v !== 'node');
-        root.classList.toggle('look-sheet', v === 'sheet');
-        root.classList.toggle('look-board', v === 'board');
-        closeMenu();
-        if (g.nodes.length) render();
       },
       setLocked(v) { if (v && picking) setPicking(false); locked = v; root.classList.toggle('locked', v); },
       // info: { stack, out, paths, error: { fn, path, id } }（エンジンのイベントと状態から）

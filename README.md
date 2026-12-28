@@ -59,6 +59,13 @@ Scratch 風のブロックで遊べる別バージョンが `scratch/` にあり
 - `tests/solutions.js` … 模範解答で全ステージが解けるかの確認（`node tests/solutions.js`）
 - `tests/themes.js` … 見た目ごとの配置とことばの確認（`node tests/themes.js`）
 
-## クロック回路（試作）
+## クロック回路
 
-`clock/` は、命令の順番のない電子回路として暗号を組み立てる試作（7ステージ）。クロックが1回鳴るごとに1文字が IN から出て、全部の部品が同時に計算し、OUT に届いた値が送られる。前の値をおぼえるのはレジスタだけ。配線は `nodes/js/circuit.js` を使う。テストは `node clock/tests/solutions.js`。
+`clock/` は、命令の順番のない電子回路として暗号を組み立てる版（7ステージ）。クロックが1回鳴るごとに1文字が IN から出て、全部の部品が同時に計算し、OUT に届いた値が送られる。前の値をおぼえるのはレジスタだけ。ビルドは不要で、`/clock/` を開くと遊べる。
+
+- `clock/js/engine.js` … 部品と動き
+- `clock/js/stages.js` … ステージ定義
+- `clock/js/wires.js` … 配線の通り道
+- `clock/js/app.js` … 画面と編集
+- `clock/tests/solutions.js` … 模範解答の確認（`node clock/tests/solutions.js`）
+- `clock/tests/wires.js` … 配線の確認（`node clock/tests/wires.js`）

@@ -139,19 +139,6 @@
   });
   tall.addEventListener('change', applyDir);
 
-  // ───── グラフの見た目（ノード・回路図・基板） ─────
-  // 選んでいなければ、index.html の #ne の data-look
-  function applyLook() {
-    const v = save.look || $('#ne').dataset.look || 'node';
-    ed.setLook(v);
-    $('#look').value = v;
-  }
-  $('#look').addEventListener('change', (ev) => {
-    save.look = ev.target.value;
-    persist();
-    applyLook();
-  });
-
   // ───── 表示の道具 ─────
   function fmtItem(v, mode) {
     if (mode === 'letter' && v >= 0 && v < 26) return `<b>${E.LETTERS[v]}</b>`;
@@ -475,7 +462,6 @@
           <li>ピンを右クリック（または Alt+クリック）：そのピンの線を外す。線を右クリック：その線を消す</li>
           <li>Delete：選んだノード・線を消す　Ctrl+Z / Ctrl+Y：もとに戻す / やり直す　Ctrl+D：複製</li>
           <li><b>縦向きに／横向きに</b>：線の流れを「上から下」と「左から右」で切りかえます。はじめは画面の形に合わせます。置き場所は向きごとにおぼえています</li>
-          <li><b>ノード／回路図／基板</b>：グラフの見た目を切りかえます。動きは変わりません</li>
           <li>何もないところをドラッグで画面を動かす、ホイールで拡大・縮小</li>
         </ul>
         <h3>関数</h3>
@@ -556,7 +542,6 @@
 
   $('#brand-mark').innerHTML = ART.typewriter();
   $('#select-art').innerHTML = ART.typewriter();
-  applyLook();
   applyDir();
   const first = Math.min(save.last || 0, STAGES.length - 1);
   openStage(unlocked(first) ? first : 0, false);

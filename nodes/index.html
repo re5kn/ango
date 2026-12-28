@@ -10,7 +10,6 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Special+Elite&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
   <link rel="stylesheet" href="../js/typewriter.css">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="circuit.css">
 </head>
 <body>
   <header class="menubar">
@@ -33,7 +32,6 @@
       <div class="graph-bar">
         <button class="gb" id="btn-pick" title="ノードを四角でかこんで選ぶ (Shift+ドラッグ)">範囲選択</button>
         <button class="gb" id="btn-collapse" title="選んだノードを1つの関数にまとめる">関数にまとめる</button>
-        <select class="look-pick" id="look" aria-label="グラフの見た目"><option value="node">ノード</option><option value="sheet">回路図</option><option value="board">基板</option></select>
         <button class="gb" id="btn-dir">縦向きに</button>
         <button class="gb" id="btn-undo" title="もとに戻す (Ctrl+Z)">↶</button>
         <button class="gb" id="btn-redo" title="やり直す (Ctrl+Y)">↷</button>
@@ -44,7 +42,7 @@
         <button class="gb" id="btn-zout" title="小さく">−</button>
       </div>
       <div class="tabs" id="tabs" role="tablist" aria-label="グラフと関数"></div>
-      <div class="ne" id="ne" data-look="node"></div>
+      <div class="ne" id="ne"></div>
     </section>
 
     <section class="side">
@@ -104,7 +102,6 @@
   <script src="js/stages.js"></script>
   <script src="js/stages-more.js"></script>
   <script src="js/vertical.js"></script>
-  <script src="js/circuit.js"></script>
   <script src="js/functions.js"></script>
   <script src="js/editor.js"></script>
   <script src="js/app.js"></script>

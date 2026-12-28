@@ -6,6 +6,7 @@ button { font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
 header { background: var(--ink); color: #fff; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: center; }
 h1 { font-size: 20px; margin: 0; } h1 small { font-size: 14px; font-weight: 500; }
+header a { color: #fff; margin-left: auto; }
 nav { display: flex; flex-wrap: wrap; gap: 6px; }
 nav button { min-width: 44px; height: 44px; background: none; border: 2px solid #7986a8; border-radius: 4px; }
 nav button.on { background: #fff; color: var(--ink); border-color: #fff; }

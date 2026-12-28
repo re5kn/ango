@@ -2,7 +2,7 @@
 (function () {
   const E = window.CLOCK_ENGINE;
   const STAGES = window.CLOCK_STAGES;
-  const wires = window.NODE_CIRCUIT.wires;
+  const wires = window.CLOCK_WIRES.wires;
   const { PARTS } = E;
   const $ = (s) => document.querySelector(s);
   const svg = $('#svg');
@@ -50,7 +50,7 @@
     const links = c.wires.map((w) => ({ a: outPos(part(w.from)), b: inPos(part(w.to[0]), w.to[1]), from: w.from, to: w.to.join('.') }));
     // 部品番号の上も通らないように、上へ少し広げる
     const rects = c.parts.map((p) => ({ x: p.x, y: p.y - 14, w: PARTS[p.type].w, h: PARTS[p.type].h + 14 }));
-    const r = wires(links, rects, { hop: true });
+    const r = wires(links, rects);
     const st = run && run.st;
     let s = '<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3e7e0"/></pattern></defs><rect width="960" height="400" fill="url(#g)" data-bg="1"/>';
     r.paths.forEach((d, i) => {
