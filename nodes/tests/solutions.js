@@ -43,8 +43,8 @@ function G() {
     get(name) { return g.n('get', { var: name }); },
     // まだ読むものが残っているあいだ回る While Loop
     wl() {
-      const w = g.n('while'); const e = g.n('empty'); const no = g.n('not');
-      g.d(e, 'out', no, 'a').d(no, 'out', w, 'cond');
+      const w = g.n('while');
+      g.d(g.n('more'), 'out', w, 'cond');
       return w;
     },
   };

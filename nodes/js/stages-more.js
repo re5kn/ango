@@ -1,4 +1,4 @@
-// 追加ステージ（第3章〜第5章、21〜50）
+// 追加ステージ（第3章〜第5章、21〜49）
 // 元のステージの後ろに足す。各ステージは「元のステージの形（入力・お手本の計算・ランダム入力・暗号ノート）」と
 // 「ノード版の設定（変数・使えるノード・目標・説明文）」をこのファイルにまとめて書く。
 (function () {
@@ -50,7 +50,6 @@
   };
 
   const LEMON = L('LEMON');
-  const SUB_KEY = L('QWERTYUIOPASDFGHJKLZXCVBNM');
 
   // 鍵つきハッシュ（MAC）。ハッシュ関数ステージと同じ計算を、h = 鍵 から始める
   const macOf = (key, msg) => msg.reduce((h, x) => (h * 31 + x) % 101, key);
@@ -88,7 +87,7 @@
 
   const rsaKeys = [[3, 11, 3], [5, 11, 3], [5, 7, 5], [3, 17, 3], [3, 19, 5], [5, 13, 5], [7, 11, 7], [5, 17, 3], [7, 13, 5], [11, 13, 7]];
 
-  const BASIC = ['take', 'send', 'while', 'empty', 'not'];
+  const BASIC = ['take', 'send', 'while', 'more'];
   const VARS = ['get', 'set'];
   const ARITH = ['add', 'sub', 'mul', 'mod'];
   const LOOP = ['forloop'];
@@ -116,7 +115,7 @@
         },
       },
       node: {
-        goal: { nodes: 6, steps: 12 },
+        goal: { nodes: 5, steps: 12 },
         vars: [],
         nodes: [...BASIC, 'sub'],
         intro: `
@@ -173,7 +172,7 @@
         },
       },
       node: {
-        goal: { nodes: 8, steps: 15 },
+        goal: { nodes: 7, steps: 15 },
         vars: [{ name: '鍵', v: 10 }],
         nodes: [...BASIC, ...VARS, 'add'],
         intro: `
@@ -203,7 +202,7 @@
         },
       },
       node: {
-        goal: { nodes: 8, steps: 15 },
+        goal: { nodes: 7, steps: 15 },
         vars: [{ name: '鍵', v: 10 }],
         nodes: [...BASIC, ...VARS, 'add', 'sub'],
         intro: `
@@ -233,7 +232,7 @@
         },
       },
       node: {
-        goal: { nodes: 11, steps: 24 },
+        goal: { nodes: 10, steps: 24 },
         vars: [{ name: '数' }],
         nodes: [...BASIC, ...VARS, 'add', ...IF],
         intro: `
@@ -277,36 +276,6 @@
     },
     {
       level: {
-        id: 'sub-dec',
-        chapter: 3,
-        title: '換字表を逆引き',
-        mode: 'letter',
-        tiles: [],
-        inbox: L('HELLO').map((x) => SUB_KEY[x]),
-        solve: (inb) => inb.map((c) => SUB_KEY.indexOf(c)),
-        gen: () => rletters(rint(3, 7)),
-        speaker: 'bob',
-        note: {
-          title: '探す計算はたいへん',
-          body: '表を引いて暗号化するのは1回で終わるけど、表を<b>逆から探す</b>と最大26回かかる。だから実際には、復号用の<b>逆の表</b>を先に作っておく。データが大きくなるほど「どう探すか」が大事になり、これはコンピュータの計算全般で大切な考え方。',
-        },
-      },
-      node: {
-        goal: { nodes: 10, steps: 62 },
-        vars: [{ name: 'i' }],
-        list: { name: '換字表', values: SUB_KEY },
-        nodes: [...BASIC, ...VARS, 'add', 'sub', ...LOOP, ...IF, 'list'],
-        intro: `
-          <p>アリスから換字暗号の手紙がとどいた。でも手元には<b>暗号化用の表</b>しかない。A→Q、B→W、C→E…</p>
-          <p>暗号文の文字を見て、<b>表のどの番号に書いてあるか</b>を探そう。その番号が平文の文字だ。I は表の 7番 にあるから H。ITSSG → <b>HELLO</b></p>
-          <ul>
-            <li>${c('logic', '=')}：2つの値が等しければ はい</li>
-            <li>${c('flow', 'ブランチ')}：条件で行き先を分ける</li>
-          </ul>`,
-      },
-    },
-    {
-      level: {
         id: 'polybius-dec',
         chapter: 3,
         title: 'ポリュビオス暗号をもどす',
@@ -322,7 +291,7 @@
         },
       },
       node: {
-        goal: { nodes: 12, steps: 20 },
+        goal: { nodes: 11, steps: 20 },
         vars: [],
         nodes: [...BASIC, ...VARS, ...ARITH, ...IF],
         intro: `
@@ -350,7 +319,7 @@
         },
       },
       node: {
-        goal: { nodes: 13, steps: 12 },
+        goal: { nodes: 12, steps: 12 },
         vars: [],
         nodes: [...BASIC, ...VARS, ...ARITH],
         intro: `
@@ -377,7 +346,7 @@
         },
       },
       node: {
-        goal: { nodes: 13, steps: 12 },
+        goal: { nodes: 12, steps: 12 },
         vars: [],
         nodes: [...BASIC, ...VARS, ...ARITH],
         intro: `
@@ -403,7 +372,7 @@
         },
       },
       node: {
-        goal: { nodes: 16, steps: 23 },
+        goal: { nodes: 15, steps: 23 },
         vars: [{ name: 'k' }],
         nodes: [...BASIC, ...VARS, ...ARITH, ...LOOP, ...IF],
         intro: `
@@ -485,7 +454,7 @@
         },
       },
       node: {
-        goal: { nodes: 14, steps: 45 },
+        goal: { nodes: 13, steps: 45 },
         vars: [{ name: 'x' }],
         nodes: [...BASIC, ...VARS, ...ARITH, ...LOOP, ...IF],
         intro: `
@@ -543,7 +512,7 @@
         },
       },
       node: {
-        goal: { nodes: 14, steps: 37 },
+        goal: { nodes: 13, steps: 37 },
         vars: [{ name: '色' }, { name: '個数' }],
         nodes: [...BASIC, ...VARS, ...ARITH, ...IF],
         intro: `
@@ -599,7 +568,7 @@
         },
       },
       node: {
-        goal: { nodes: 9, steps: 8 },
+        goal: { nodes: 8, steps: 8 },
         vars: [{ name: '鍵' }],
         nodes: [...BASIC, ...VARS, 'xor'],
         intro: `
@@ -633,7 +602,7 @@
         },
       },
       node: {
-        goal: { nodes: 9, steps: 8 },
+        goal: { nodes: 8, steps: 8 },
         vars: [],
         nodes: [...BASIC, ...VARS, 'xor'],
         intro: `
@@ -678,7 +647,7 @@
         },
       },
       node: {
-        goal: { nodes: 10, steps: 29 },
+        goal: { nodes: 9, steps: 29 },
         vars: [{ name: '最後の番号' }],
         nodes: [...BASIC, ...VARS, ...ARITH, ...IF],
         intro: `
@@ -731,7 +700,7 @@
         },
       },
       node: {
-        goal: { nodes: 18, steps: 39 },
+        goal: { nodes: 17, steps: 39 },
         vars: [{ name: '鍵', tile: 0 }, { name: 'h', tile: 0 }],
         nodes: ALL,
         intro: `
@@ -760,7 +729,7 @@
         },
       },
       node: {
-        goal: { nodes: 8, steps: 9 },
+        goal: { nodes: 7, steps: 9 },
         vars: [],
         nodes: [...BASIC, ...VARS, ...ARITH],
         intro: `
@@ -883,7 +852,7 @@
         },
       },
       node: {
-        goal: { nodes: 11, steps: 217 },
+        goal: { nodes: 10, steps: 217 },
         vars: [{ name: 'd' }],
         nodes: ALL,
         intro: `
@@ -947,7 +916,7 @@
         },
       },
       node: {
-        goal: { nodes: 16, steps: 184 },
+        goal: { nodes: 15, steps: 184 },
         vars: [{ name: 'p', tile: 0 }, { name: 'g', tile: 1 }, { name: 'x' }],
         nodes: ALL,
         intro: `
@@ -978,7 +947,7 @@
         },
       },
       node: {
-        goal: { nodes: 16, steps: 63 },
+        goal: { nodes: 15, steps: 63 },
         vars: [{ name: 'p', tile: 0 }, { name: '秘密x', tile: 1 }, { name: '結果' }],
         nodes: ALL,
         intro: `

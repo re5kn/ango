@@ -43,8 +43,9 @@
     eq: bin('等しい', '=', 'bool'),
     lt: bin('より小さい', '<', 'bool'),
     gt: bin('より大きい', '>', 'bool'),
-    not: { title: 'でない', sym: 'NOT', cat: 'logic', pure: true, compact: true, ins: [B('a')], outs: [B('out')] },
-    empty: { title: '全部読んだ？', cat: 'post', pure: true, ins: [], outs: [B('out', '')], help: '届いた手紙に読むものが残っていなければ「はい」' },
+    // legacy：前の版の記録を動かすためだけに残す。新しくは置けない（migrate.js）
+    not: { title: 'でない', sym: 'NOT', legacy: true, cat: 'logic', pure: true, compact: true, ins: [B('a')], outs: [B('out')] },
+    more: { title: 'まだ残っている？', cat: 'post', pure: true, ins: [], outs: [B('out', '')], help: '届いた手紙に読むものが残っていれば「はい」' },
     list: { title: '換字表', cat: 'var', pure: true, ins: [N('index', '番号')], outs: [N('value', '')], help: '換字表の その番号の文字' },
   };
 
@@ -123,6 +124,7 @@
       else dataSrc[l.to.join('.')] = l.from;
     }
     const allowed = new Set(stage.nodes);
+    const usable = (n) => allowed.has(n.type) || !!DEFS[n.type].legacy;
     const wrap = (v) => (st.mode === 'letter' ? mod(v, 26) : v);
     const title = (n) => {
       const d = DEFS[n.type];
@@ -167,7 +169,7 @@
     function output(n, pin, depth) {
       if (depth > 200) throw new RunError('データの線が輪になっています。', n.id);
       const d = DEFS[n.type];
-      if (!allowed.has(n.type)) throw new RunError(`「${title(n)}」はこのステージでは使えません。`, n.id);
+      if (!usable(n)) throw new RunError(`「${title(n)}」はこのステージでは使えません。`, n.id);
       let v;
       if (!d.pure) {
         const key = `${n.id}.${pin}`;
@@ -193,7 +195,7 @@
         case 'lt': v = A() < Bv(); break;
         case 'gt': v = A() > Bv(); break;
         case 'not': v = !bool(input(n, 'a', depth)); break;
-        case 'empty': v = st.inbox.length === 0; break;
+        case 'more': v = st.inbox.length > 0; break;
         case 'list': {
           if (!st.list) throw new RunError('このステージには換字表がありません。', n.id);
           const i = num(input(n, 'index', depth), n);
@@ -221,7 +223,7 @@
     }
 
     function* run(n, from) {
-      if (!allowed.has(n.type)) throw new RunError(`「${title(n)}」はこのステージでは使えません。`, n.id);
+      if (!usable(n)) throw new RunError(`「${title(n)}」はこのステージでは使えません。`, n.id);
       const ev = (kind, extra) => Object.assign({ kind, id: n.id, from }, extra);
       switch (n.type) {
         case 'take': {
@@ -333,26 +335,7 @@
     return r.st;
   }
 
-  // 古い記録の「ずっとくりかえす」を「While Loop ＋ 全部読んだ？ ＋ NOT」に置きかえる
-  function migrate(graph) {
-    const g = JSON.parse(JSON.stringify(graph));
-    const ids = new Set(g.nodes.map((n) => n.id));
-    const newId = () => { let k = 1; while (ids.has('m' + k)) k++; ids.add('m' + k); return 'm' + k; };
-    for (const n of g.nodes.slice()) {
-      if (n.type !== 'loop') continue;
-      n.type = 'while';
-      const e = { id: newId(), type: 'empty', x: n.x - 10, y: n.y + 110 };
-      const no = { id: newId(), type: 'not', x: n.x - 10, y: n.y + 160 };
-      g.nodes.push(e, no);
-      g.links.push({ from: [e.id, 'out'], to: [no.id, 'a'] }, { from: [no.id, 'out'], to: [n.id, 'cond'] });
-    }
-    g.nodes = g.nodes.filter((n) => DEFS[n.type]);
-    const ok = new Set(g.nodes.map((n) => n.id));
-    g.links = g.links.filter((l) => ok.has(l.from[0]) && ok.has(l.to[0]));
-    return g;
-  }
-
-  const api = { migrate, DEFS, pinDef, makeStage, genCase, baseTiles, createRunner, runFast, countNodes, fmtFor, LETTERS };
+  const api = { DEFS, pinDef, makeStage, genCase, baseTiles, createRunner, runFast, countNodes, fmtFor, LETTERS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NODE_ENGINE = api;
 })(typeof window !== 'undefined' ? window : globalThis);
