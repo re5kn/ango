@@ -675,9 +675,9 @@
           if (depth[src.id] === undefined || depth[src.id] > want) depth[src.id] = want;
         }
       }
-      // つながっていない入口も、いちばん左へ
+      // 関数の入口は、引数を使う計算ノードよりも左へ
       const entry = g.nodes.find((n) => n.type === 'entry');
-      if (entry && D(entry).pure) depth[entry.id] = Math.min(...Object.values(depth)) - 1;
+      if (entry && (D(entry).pure || Object.values(depth).some((d) => d < 0 || d === depth[entry.id] + 0.5))) depth[entry.id] = Math.min(...Object.values(depth)) - 1;
       const cols = {};
       for (const n of g.nodes) {
         const c = depth[n.id] === undefined ? 99 : depth[n.id];
