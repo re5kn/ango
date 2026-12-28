@@ -130,6 +130,28 @@ body.running .gb { opacity: .5; }
 .ne-node.getter .ne-var { background: transparent; border-color: transparent; font-size: 13px; }
 .ne-node.getter .ne-var:hover { border-color: rgba(255,255,255,.3); }
 
+/* 縦向き：入力ピンは上のふち、出力ピンは下のふち。線は上から下へ */
+.ne.vertical .ne-node { min-width: 132px; }
+.ne.vertical .ne-pins { display: flex; align-items: center; gap: 10px; height: 27px; padding: 0 9px 0 3px; }
+.ne.vertical .ne-cell { position: relative; gap: 2px; }
+.ne.vertical .ne-cell.out { margin-left: 0; }
+.ne.vertical .ne-pin { width: 26px; height: 26px; }
+.ne.vertical .ne-cell.in .ne-pin { margin-left: 0; }
+.ne.vertical .ne-pin svg { rotate: 90deg; }
+.ne.vertical .ne-head { border-radius: 0; }
+.ne.vertical .ne-head:first-child { border-radius: 6px 6px 0 0; }
+.ne.vertical .ne-head select { margin-left: 4px; }
+.ne.vertical .ne-watch { position: absolute; left: 24px; top: 50%; translate: 0 -50%; z-index: 2; white-space: nowrap; }
+.ne.vertical .ne-lbl ~ .ne-watch { left: 100%; }
+.ne.vertical .ne-node.compact:not(.getter) .ne-watch { right: auto; top: 50%; left: 24px; }
+.ne.vertical .ne-node.compact { padding: 0; }
+.ne.vertical .ne-node.compact:not(.getter) { min-width: 116px; }
+.ne.vertical .ne-node.compact:not(.getter) .ne-cell.in { width: auto; }
+.ne.vertical .ne-node.compact .ne-pins { justify-content: space-around; padding: 0 4px; gap: 6px; }
+.ne.vertical .ne-node.compact .ne-sym { position: static; transform: none; text-align: center; line-height: 18px; }
+.ne.vertical .ne-node.getter { min-width: 72px; text-align: center; padding-top: 5px; }
+.ne.vertical .ne-node.getter .ne-pins { height: 24px; }
+
 /* クイックメニュー */
 .ne-qmenu { position: absolute; z-index: 50; width: 220px; max-height: 300px; display: flex; flex-direction: column; background: #1a1c22; border: 1px solid #4a5060; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .6); }
 .ne-qmenu[hidden] { display: none; }
@@ -260,5 +282,7 @@ body.running .gb { opacity: .5; }
   .pal-item { width: auto; margin: 0; }
   .menubar { overflow-x: auto; }
   .graph-name { display: none; }
-  .graph-bar { overflow-x: auto; justify-content: flex-end; }
+  .graph-bar { overflow-x: auto; gap: 3px; padding: 6px; }
+  .gb { min-width: 28px; padding: 0 7px; }
+  #btn-dir { margin-right: auto; }
 }

@@ -34,6 +34,24 @@
 
   const defaultGraph = () => ({ nodes: [{ id: 'start', type: 'start', x: 40, y: 60 }], links: [] });
 
+  // ───── グラフの向き ─────
+  // ふだんは画面に合わせる（縦長の画面なら縦向き）。ボタンで選んだ向きがあればそちら
+  const tall = window.matchMedia('(max-width: 600px), (max-width: 1100px) and (orientation: portrait)');
+  function applyDir() {
+    const v = save.dir ? save.dir === 'v' : tall.matches;
+    ed.setVertical(v);
+    $('#btn-dir').textContent = v ? '横向きに' : '縦向きに';
+    $('#btn-dir').title = v ? 'グラフを左から右へ流れる形にする' : 'グラフを上から下へ流れる形にする';
+  }
+  $('#btn-dir').addEventListener('click', () => {
+    const v = !(save.dir ? save.dir === 'v' : tall.matches);
+    if (v === tall.matches) delete save.dir; // 画面に合わせた向きに戻った
+    else save.dir = v ? 'v' : 'h';
+    persist();
+    applyDir();
+  });
+  tall.addEventListener('change', applyDir);
+
   // ───── 表示の道具 ─────
   function fmtItem(v, mode) {
     if (mode === 'letter' && v >= 0 && v < 26) return `<b>${E.LETTERS[v]}</b>`;
@@ -341,11 +359,12 @@
         </ul>
         <h3>操作</h3>
         <ul>
-          <li>左の一覧からノードをドラッグ（クリックでも追加）</li>
+          <li>ノード一覧からノードをドラッグ（クリックでも追加）</li>
           <li>ピンからドラッグして線を引く。何もないところで離すと、つなげるノードの一覧が出ます</li>
           <li>右クリック・ダブルクリック：ノードの一覧をひらく</li>
           <li>ピンを右クリック（または Alt+クリック）：そのピンの線を外す。線を右クリック：その線を消す</li>
           <li>Delete：選んだノード・線を消す　Ctrl+Z / Ctrl+Y：もとに戻す / やり直す　Ctrl+D：複製</li>
+          <li><b>縦向きに／横向きに</b>：線の流れを「上から下」と「左から右」で切りかえます。はじめは画面の形に合わせます。置き場所は向きごとにおぼえています</li>
           <li>何もないところをドラッグで画面を動かす、ホイールで拡大・縮小</li>
         </ul>
         <h3>ルール</h3>
@@ -417,6 +436,7 @@
 
   $('#brand-mark').innerHTML = ART.typewriter();
   $('#select-art').innerHTML = ART.typewriter();
+  applyDir();
   const first = Math.min(save.last || 0, STAGES.length - 1);
   openStage(unlocked(first) ? first : 0, false);
   if (!Object.keys(save.best).length && !save.seen[STAGES[0].id]) showSelect();

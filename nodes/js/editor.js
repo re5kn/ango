@@ -3,6 +3,7 @@
 (function () {
   const E = window.NODE_ENGINE;
   const DEFS = E.DEFS;
+  const VERT = window.NODE_VERTICAL;
   const CAT_NAME = { post: '郵便', flow: 'ながれ', var: '変数', math: '計算', logic: 'くらべる' };
   const CAT_ORDER = ['post', 'flow', 'var', 'math', 'logic'];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,11 +31,18 @@
     let undo = [];
     let redo = [];
     let locked = false;
+    let vertical = false; // 縦向き：線が上から下へ流れる
     let runInfo = { active: null, from: null, values: {}, error: null };
     let seq = 1;
 
     // ───── 基本 ─────
     const byId = (id) => g.nodes.find((n) => n.id === id);
+    // 置き場所は向きごとに別々におぼえる（横は x, y、縦は vx, vy）
+    const posX = (n) => (vertical ? n.vx : n.x);
+    const posY = (n) => (vertical ? n.vy : n.y);
+    const setPos = (n, x, y) => {
+      if (vertical) { n.vx = Math.round(x); n.vy = Math.round(y); } else { n.x = Math.round(x); n.y = Math.round(y); }
+    };
     const newId = () => {
       let id;
       do id = 'n' + seq++; while (byId(id));
@@ -84,36 +92,59 @@
       const lbl = p.label ? `<span class="ne-lbl">${esc(p.label)}</span>` : '';
       const dot = `<span class="ne-pin k-${p.kind}${linked ? ' on' : ''}" data-id="${n.id}" data-pin="${p.name}" data-side="${side}" data-kind="${p.kind}">${p.kind === 'exec' ? '<svg viewBox="0 0 12 12"><path d="M1 1H6L11 6L6 11H1Z"/></svg>' : '<i></i>'}</span>`;
       const badge = side === 'out' && p.kind !== 'exec' ? `<span class="ne-watch" data-key="${n.id}.${p.name}"></span>` : '';
+      if (vertical) return `<span class="ne-cell ${side} k-${p.kind}">${dot}${lbl}${val}${badge}</span>`;
       return side === 'in' ? `<span class="ne-cell in">${dot}${lbl}${val}</span>` : `<span class="ne-cell out">${badge}${lbl}${dot}</span>`;
     }
 
-    function nodeHtml(n) {
+    const nodeCls = (n) => {
       const d = DEFS[n.type];
-      const rows = Math.max(d.ins.length, d.outs.length);
-      let body = '';
-      for (let i = 0; i < rows; i++) {
-        body += `<div class="ne-row">${d.ins[i] ? pinHtml(n, d.ins[i], 'in') : '<span class="ne-cell in"></span>'}${d.outs[i] ? pinHtml(n, d.outs[i], 'out') : '<span class="ne-cell out"></span>'}</div>`;
-      }
       const cls = ['ne-node', 'cat-' + d.cat];
       if (d.compact) cls.push('compact');
       if (n.type === 'get') cls.push('getter');
       if (sel.has(n.id)) cls.push('sel');
       if (runInfo.active === n.id) cls.push('active');
       if (runInfo.error === n.id) cls.push('err');
+      return cls.join(' ');
+    };
+    const headHtml = (n) => {
+      const d = DEFS[n.type];
+      const ico = d.cat === 'event' ? '◆' : d.pure ? '' : 'ƒ';
+      return `<div class="ne-head"><span class="ne-ico">${ico}</span><span class="ne-title">${esc(nodeTitle(n))}</span>${d.hasVar ? varSelect(n) : ''}</div>`;
+    };
+    // 縦向きのノード：入力ピンは上のふち、出力ピンは下のふち
+    function nodeHtmlV(n) {
+      const d = DEFS[n.type];
+      const pins = (list, side) => (list.length ? `<div class="ne-pins ${side}">${list.map((p) => pinHtml(n, p, side)).join('')}</div>` : '');
+      const mid = n.type === 'get' ? varSelect(n) : d.compact ? `<div class="ne-sym">${esc(d.sym)}</div>` : headHtml(n);
+      return `<div class="${nodeCls(n)}" data-id="${n.id}" style="left:${n.vx}px;top:${n.vy}px" title="${esc(d.help || d.title)}">${pins(d.ins, 'in')}${mid}${pins(d.outs, 'out')}</div>`;
+    }
+
+    function nodeHtml(n) {
+      if (vertical) return nodeHtmlV(n);
+      const d = DEFS[n.type];
+      const rows = Math.max(d.ins.length, d.outs.length);
+      let body = '';
+      for (let i = 0; i < rows; i++) {
+        body += `<div class="ne-row">${d.ins[i] ? pinHtml(n, d.ins[i], 'in') : '<span class="ne-cell in"></span>'}${d.outs[i] ? pinHtml(n, d.outs[i], 'out') : '<span class="ne-cell out"></span>'}</div>`;
+      }
       let head = '';
       if (n.type === 'get') {
         body = `<div class="ne-row">${varSelect(n)}${pinHtml(n, d.outs[0], 'out')}</div>`;
       } else if (d.compact) {
         head = `<div class="ne-sym">${esc(d.sym)}</div>`;
       } else {
-        const ico = d.cat === 'event' ? '◆' : d.pure ? '' : 'ƒ';
-        head = `<div class="ne-head"><span class="ne-ico">${ico}</span><span class="ne-title">${esc(nodeTitle(n))}</span>${d.hasVar ? varSelect(n) : ''}</div>`;
+        head = headHtml(n);
       }
-      return `<div class="${cls.join(' ')}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px" title="${esc(d.help || d.title)}">${head}<div class="ne-body">${body}</div></div>`;
+      return `<div class="${nodeCls(n)}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px" title="${esc(d.help || d.title)}">${head}<div class="ne-body">${body}</div></div>`;
     }
 
     function render() {
       nodesEl.innerHTML = g.nodes.map(nodeHtml).join('');
+      if (g.nodes.some((n) => !Number.isFinite(posX(n)) || !Number.isFinite(posY(n)))) {
+        // この向きではまだ置き場所のないノードがある（別の向きで作ったグラフ）
+        arrange();
+        nodesEl.innerHTML = g.nodes.map(nodeHtml).join('');
+      }
       drawLinks();
       showWatch();
     }
@@ -125,14 +156,23 @@
       if (!el || !nEl || !n) return null;
       const a = el.getBoundingClientRect();
       const b = nEl.getBoundingClientRect();
-      return { x: n.x + (a.left + a.width / 2 - b.left) / view.z, y: n.y + (a.top + a.height / 2 - b.top) / view.z };
+      return { x: posX(n) + (a.left + a.width / 2 - b.left) / view.z, y: posY(n) + (a.top + a.height / 2 - b.top) / view.z };
     }
     const curve = (a, b) => {
+      if (vertical) return VERT.curve(a, b);
       const dx = Math.max(40, Math.abs(b.x - a.x) * 0.5);
       return `M${a.x},${a.y} C${a.x + dx},${a.y} ${b.x - dx},${b.y} ${b.x},${b.y}`;
     };
     function drawLinks() {
       let html = '';
+      const rects = {};
+      const used = [];
+      if (vertical) {
+        nodesEl.querySelectorAll('.ne-node').forEach((el) => {
+          const n = byId(el.dataset.id);
+          rects[n.id] = { x: n.vx, y: n.vy, w: el.offsetWidth, h: el.offsetHeight };
+        });
+      }
       g.links.forEach((l, i) => {
         const a = pinPos(l.from[0], l.from[1], 'out');
         const b = pinPos(l.to[0], l.to[1], 'in');
@@ -141,7 +181,9 @@
         const cls = ['ne-link', 'k-' + p.kind];
         if (selLink === i) cls.push('sel');
         if (runInfo.from && p.kind === 'exec' && runInfo.from[0] === l.from[0] && runInfo.from[1] === l.from[1]) cls.push('flow');
-        const d = curve(a, b);
+        const d = vertical
+          ? VERT.route({ x: a.x, y: a.y, id: l.from[0], kind: p.kind }, { x: b.x, y: b.y, id: l.to[0] }, rects, used)
+          : curve(a, b);
         html += `<path class="ne-hit" data-link="${i}" d="${d}"/><path class="${cls.join(' ')}" d="${d}"/>`;
       });
       linksEl.innerHTML = html;
@@ -203,7 +245,8 @@
       return list;
     }
     function addNode(entry, x, y) {
-      const n = { id: newId(), type: entry.type, x: Math.round(x), y: Math.round(y) };
+      const n = { id: newId(), type: entry.type };
+      setPos(n, x, y);
       if (entry.var) n.var = entry.var;
       g.nodes.push(n);
       return n;
@@ -269,7 +312,8 @@
       const e = qctx.list[i];
       const { w, fromPin } = qctx;
       commit();
-      const n = addNode(e, w.x - (fromPin && fromPin.side === 'in' ? 150 : 0), w.y - 16);
+      const up = fromPin && fromPin.side === 'in';
+      const n = vertical ? addNode(e, w.x - 20, w.y - (up ? 90 : 8)) : addNode(e, w.x - (up ? 150 : 0), w.y - 16);
       if (fromPin) {
         const d = DEFS[n.type];
         const pins = fromPin.side === 'out' ? d.ins : d.outs;
@@ -321,7 +365,7 @@
         selLink = null;
         render();
         if (locked) return;
-        drag = { kind: 'node', sx: ev.clientX, sy: ev.clientY, orig: [...sel].map((i) => ({ n: byId(i), x: byId(i).x, y: byId(i).y })), moved: false };
+        drag = { kind: 'node', sx: ev.clientX, sy: ev.clientY, orig: [...sel].map((i) => ({ n: byId(i), x: posX(byId(i)), y: posY(byId(i)) })), moved: false };
       } else {
         if (sel.size || selLink !== null) { sel.clear(); selLink = null; render(); }
         drag = { kind: 'pan', sx: ev.clientX, sy: ev.clientY, vx: view.x, vy: view.y, moved: false };
@@ -342,10 +386,9 @@
         if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 2) { drag.moved = true; commit(); }
         if (!drag.moved) return;
         for (const o of drag.orig) {
-          o.n.x = Math.round(o.x + dx);
-          o.n.y = Math.round(o.y + dy);
+          setPos(o.n, o.x + dx, o.y + dy);
           const el = nodesEl.querySelector(`.ne-node[data-id="${o.n.id}"]`);
-          if (el) { el.style.left = o.n.x + 'px'; el.style.top = o.n.y + 'px'; }
+          if (el) { el.style.left = posX(o.n) + 'px'; el.style.top = posY(o.n) + 'px'; }
         }
         drawLinks();
       } else if (drag.kind === 'wire') {
@@ -457,7 +500,10 @@
       for (const id of ids) {
         const n = JSON.parse(JSON.stringify(byId(id)));
         map[id] = n.id = newId();
-        n.x += 30; n.y += 30;
+        // もう片方の向きの置き場所は、向きを変えたときに決めなおす
+        const [x, y] = [posX(n) + 30, posY(n) + 30];
+        delete n.x; delete n.y; delete n.vx; delete n.vy;
+        setPos(n, x, y);
         g.nodes.push(n);
       }
       for (const l of g.links.slice()) {
@@ -467,9 +513,27 @@
       changed();
     }
 
+    // 縦向き：幅を画面に合わせて、上から見せる。whole なら下まで全部入れる
+    function fitV(whole) {
+      const r = root.getBoundingClientRect();
+      const els = [...nodesEl.querySelectorAll('.ne-node')].map((el) => ({ n: byId(el.dataset.id), w: el.offsetWidth, h: el.offsetHeight }));
+      drawLinks();
+      const minX = Math.min(...els.map((e) => e.n.vx), linksEl.getBBox().x + 14) - 24;
+      const minY = Math.min(...els.map((e) => e.n.vy)) - 16;
+      // ノードが少ないうちも、右の列に計算ノードを置く場所をあけておく
+      const w = Math.max(360, Math.max(...els.map((e) => e.n.vx + e.w)) + 24 - minX);
+      const h = Math.max(...els.map((e) => e.n.vy + e.h)) + 24 - minY;
+      const zw = Math.min(1.1, r.width / w);
+      const zh = Math.min(zw, r.height / h);
+      const z = whole ? Math.max(0.15, zh) : Math.max(0.55, zh >= 0.75 ? zh : zw);
+      view = { z, x: Math.max(0, (r.width - w * z) / 2) - minX * z, y: -minY * z };
+      applyView();
+      drawLinks();
+    }
     // 全体が見えるように
-    function fit() {
+    function fit(whole = true) {
       if (!g.nodes.length) return;
+      if (vertical) { fitV(whole); return; }
       const r = root.getBoundingClientRect();
       const xs = g.nodes.map((n) => n.x);
       const ys = g.nodes.map((n) => n.y);
@@ -482,10 +546,24 @@
       applyView();
       drawLinks();
     }
-    // ノードを左から順に並べる（実行線の深さで列を決める）
     function tidy() {
       if (locked) return;
       commit();
+      arrange();
+      changed();
+      fit(false);
+    }
+    // 今の向きで並べる
+    function arrange() {
+      if (!vertical) { arrangeH(); return; }
+      const pos = VERT.layout(g, (id) => {
+        const el = nodesEl.querySelector(`.ne-node[data-id="${id}"]`);
+        return { w: el.offsetWidth, h: el.offsetHeight };
+      });
+      for (const n of g.nodes) setPos(n, pos[n.id].x, pos[n.id].y);
+    }
+    // ノードを左から順に並べる（実行線の深さで列を決める）
+    function arrangeH() {
       const depth = {};
       const start = g.nodes.find((n) => n.type === 'start');
       const q = start ? [[start.id, 0]] : [];
@@ -525,8 +603,6 @@
           y += (el ? el.offsetHeight : 80) + 28;
         }
       });
-      changed();
-      fit();
     }
 
     // パレットからのドラッグ
@@ -557,11 +633,20 @@
         runInfo = { active: null, from: null, values: {}, error: null };
         closeMenu();
         render();
-        requestAnimationFrame(fit);
+        requestAnimationFrame(() => fit(false));
       },
       graph: () => JSON.parse(JSON.stringify(g)),
       entries,
       dropEntry,
+      setVertical(v) {
+        if (v === vertical) return;
+        vertical = v;
+        root.classList.toggle('vertical', v);
+        closeMenu();
+        if (!g.nodes.length) return;
+        render();
+        requestAnimationFrame(() => fit(false));
+      },
       setLocked(v) { locked = v; root.classList.toggle('locked', v); },
       showRun(info) {
         runInfo = Object.assign({ active: null, from: null, values: {}, error: null }, info);
@@ -576,6 +661,19 @@
         const n = byId(id);
         if (!n) return;
         const r = root.getBoundingClientRect();
+        if (vertical) {
+          // ノード全体が見えていなければ、上から3分の1のところへ
+          const el = nodesEl.querySelector(`.ne-node[data-id="${id}"]`);
+          const x = n.vx * view.z + view.x;
+          const y = n.vy * view.z + view.y;
+          const w = el.offsetWidth * view.z;
+          const outX = x < 0 || x + w > r.width;
+          const outY = y < 0 || y + el.offsetHeight * view.z > r.height;
+          if (outX) view.x += (r.width - w) / 2 - x;
+          if (outY) view.y += r.height / 3 - y;
+          if (outX || outY) { applyView(); drawLinks(); }
+          return;
+        }
         const pad = 60;
         const sx = n.x * view.z + view.x;
         const sy = n.y * view.z + view.y;
