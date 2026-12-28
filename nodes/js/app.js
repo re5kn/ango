@@ -1,6 +1,7 @@
 // ノード版の画面全体（ステージ選択・実行アニメーション・記録）
 (function () {
   const E = window.NODE_ENGINE;
+  const M = window.NODE_MIGRATE;
   const ART = window.CRYPTO_ART;
   const LEVELS = window.CRYPTO_LEVELS;
   const CONF = window.NODE_STAGES;
@@ -13,6 +14,7 @@
   const save = { graphs: {}, best: {}, seen: {}, unlockAll: false, last: 0 };
   try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { /* 壊れていたら無視 */ }
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 保存できない環境 */ } };
+  if (M.save(save, STAGES)) persist();
 
   const unlocked = (i) => save.unlockAll || i === 0 || !!save.best[STAGES[i - 1].id] || !!save.best[STAGES[i].id];
 
@@ -92,7 +94,7 @@
     stage = STAGES[i];
     save.last = i;
     persist();
-    ed.load(save.graphs[stage.id] ? E.migrate(save.graphs[stage.id]) : defaultGraph(), stage);
+    ed.load(save.graphs[stage.id] ? M.graph(save.graphs[stage.id]) : defaultGraph(), stage);
     renderPalette();
     $('#mb-title').textContent = `${i + 1}. ${stage.title}`;
     $('#lvl-name').textContent = `${i + 1}. ${stage.title}`;

@@ -2,7 +2,7 @@
 // 1ステージに解き方が2つあるときは「ノードが少ない解」と「手数が少ない解」。
 // くりかえしの作り方は2通り：
 //   once … While Loop（まだ読むものが残っているあいだ）で回す
-//   back … 最後の実行線を先頭の「1つ読みとる」へもどす（3ノード少なく、手数は1多い）
+//   back … 最後の実行線を先頭の「1つ読みとる」へもどす（2ノード少なく、手数は1多い）
 module.exports = (G) => {
   function H() {
     const g = G();
@@ -19,7 +19,6 @@ module.exports = (G) => {
       get: (name) => [g.get(name), 'value'],
       list: (i) => [put(g.n('list'), 'index', i), 'value'],
       op: (type, a, b) => [g.op(type, a, b), 'out'],
-      not: (v) => [put(g.n('not'), 'a', v), 'out'],
       while: (cond) => put(g.n('while'), 'cond', cond),
       branch: (cond) => put(g.n('branch'), 'cond', cond),
       times: (n) => put(g.n('forloop'), 'count', n),
@@ -80,12 +79,6 @@ module.exports = (G) => {
       const h = H(); const f = h.times(999); const t = h.take();
       h.go('s', f).go([f, 'body'], t, h.send(h.op('add', v(t), h.list(h.op('mod', h.op('sub', idx(f), 1), 5)))));
       return h.g;
-    }],
-    'sub-dec': [() => {
-      const h = H(); const t = h.take(); const i = h.get('i');
-      const w = h.while(h.not(h.op('eq', h.list(i), v(t)))); const s = h.send(i);
-      h.go(t, w).go([w, 'body'], h.set('i', h.op('add', i, 1))).go([w, 'done'], s);
-      return h.back(t, s);
     }],
     'polybius-dec': [() => {
       const h = H(); const r = h.take(); const c = h.take();
