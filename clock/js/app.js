@@ -5,6 +5,7 @@
   const wires = window.CLOCK_WIRES.wires;
   const CHAPTERS = window.CLOCK_CHAPTERS;
   const V = window.CLOCK_VERTICAL;
+  const sound = (name) => { if (window.CLOCK_SOUND) window.CLOCK_SOUND.play(name); }; // 効果音は、いまは切手づくりだけ
   const { PARTS } = E;
   const $ = (s) => document.querySelector(s);
   const svg = $('#svg');
@@ -186,6 +187,7 @@
     putFree(p);
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     sel = { part: p.id };
+    sound('place');
     changed();
   }
   function connect(a, b) {
@@ -195,6 +197,7 @@
     commit();
     c.wires = c.wires.filter((w) => !(w.to[0] === i.id && w.to[1] === i.pin));
     c.wires.push({ from: o.id, to: [i.id, i.pin] });
+    sound('wire');
     sel = null;
     changed();
   }
@@ -205,6 +208,7 @@
       c.parts = c.parts.filter((p) => p.id !== sel.part);
       c.wires = c.wires.filter((w) => w.from !== sel.part && w.to[0] !== sel.part);
     } else c.wires.splice(sel.wire, 1);
+    sound('remove');
     sel = null;
     changed();
   }
@@ -287,9 +291,11 @@
   function tick(n = 1) {
     if (!run || run.st.status !== 'run') { stop(); run = E.create(stage, c, stage.inbox); }
     sel = null;
+    const from = run.st.log.length;
     let st = run.clock();
     for (let i = 1; i < n && st.status === 'run'; i++) st = run.clock();
-    if (st.status === 'error') { halt(); status(st.message, 'bad'); }
+    if (window.CLOCK_SOUND) window.CLOCK_SOUND.printed(stage, st.log, from, n > 1);
+    if (st.status === 'error') { halt(); status(st.message, 'bad'); sound('fail'); }
     if (st.status === 'win') { halt(); finish(); }
     render();
     if (vertical && st.status !== 'run') $('#status').scrollIntoView({ block: 'center' }); // 回路図が長くて結果が見えないことがある
@@ -300,9 +306,12 @@
     const r = E.check(stage, c);
     if (!r.ok) {
       status(stage.w ? `お手本は通ったけど、別の絵で失敗しました。${r.message}` : `お手本は通ったけど、別の手紙（${r.inbox.map((v) => E.fmt(stage.mode, v)).join(' ')}）で失敗しました。${r.message}`, 'bad');
+      sound('fail');
       return;
     }
     const n = E.count(c);
+    sound('done');
+    if (n <= stage.goal) sound('star');
     save.best[stage.id] = Math.min(n, save.best[stage.id] === undefined ? Infinity : save.best[stage.id]);
     persist();
     status(`${stage.w ? '印刷' : '配達'}完了！ 部品 ${n}個${n <= stage.goal ? '（目標達成）' : `。目標は ${stage.goal}個`}`, 'ok');
