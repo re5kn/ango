@@ -270,6 +270,8 @@
     } else if (d.moved) { undo.push(d.before); save.circuits[stage.id] = c; persist(); render(); }
   });
   svg.addEventListener('pointercancel', () => { drag = null; render(); });
+  // SVG の中の部品には CSS の touch-action が効かず、指で引くと紙のスクロールに取られる。足と部品の上だけスクロールを止める
+  svg.addEventListener('touchstart', (ev) => { if (ev.target.closest('.pin, .part')) ev.preventDefault(); }, { passive: false });
   document.addEventListener('keydown', (ev) => {
     if (ev.target.closest('input') || $('#list').open) return;
     if (ev.key === 'Delete' || ev.key === 'Backspace') { remove(); ev.preventDefault(); }
