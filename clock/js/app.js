@@ -271,7 +271,11 @@
       $('#temp').setAttribute('d', vertical ? `M${f.x} ${f.y}V${Math.round((f.y + m.y) / 2)}H${m.x}V${m.y}` : `M${f.x} ${f.y}H${Math.round((f.x + m.x) / 2)}V${m.y}H${m.x}`);
       // いま離すとつながる足を大きく見せる
       const q = partner(drag.pin, m);
-      for (const e of svg.querySelectorAll('.pin')) e.classList.toggle('aim', !!q && e.dataset.id === q.id && e.dataset.pin === q.pin);
+      for (const e of svg.querySelectorAll('.pin')) {
+        e.classList.toggle('aim', !!q && e.dataset.id === q.id && e.dataset.pin === q.pin);
+        // 引いている間も、つなげる足を脈動させる
+        e.classList.toggle('can', (e.dataset.pin === 'out') !== (drag.pin.pin === 'out') && (e.dataset.pin === 'out' || !e.classList.contains('on')));
+      }
     } else if (drag.part) {
       const [x, y] = [X(drag.part), Y(drag.part)];
       place(drag.part, m.x - drag.dx, m.y - drag.dy);
