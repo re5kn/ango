@@ -22,7 +22,7 @@
   let idx = 0;
   let stage;
   let c; // 回路
-  let sel = null; // { part } か { wire }
+  let sel = null; // { part } か { wire } か { pin: { id, pin } }（pin は、線をつなぐ1つ目の足）
   let undo = [];
   let run = null;
   let timer = null;
@@ -89,7 +89,8 @@
     }
     for (const p of c.parts) {
       const d = PARTS[p.type];
-      const pin = (pos, k, on) => `<g class="pin${on ? ' on' : ''}" data-id="${p.id}" data-pin="${k}"><circle class="hit" cx="${pos.x}" cy="${pos.y}" r="${k === 'out' ? 16 : 10}"/><circle class="end" cx="${pos.x}" cy="${pos.y}" r="4.5"/></g>`;
+      const arm = sel && sel.pin;
+      const pin = (pos, k, on) => `<g class="pin${on ? ' on' : ''}${!arm ? '' : arm.id === p.id && arm.pin === k ? ' sel' : (arm.pin === 'out') !== (k === 'out') && (k === 'out' || !on) ? ' can' : ''}" data-id="${p.id}" data-pin="${k}"><circle class="hit" cx="${pos.x}" cy="${pos.y}" r="16"/><circle class="end" cx="${pos.x}" cy="${pos.y}" r="4.5"/></g>`;
       for (const k of insOf(p)) s += pin(inPos(p, k), k, c.wires.some((w) => w.to[0] === p.id && w.to[1] === k));
       if (d.out !== null) s += pin(outPos(p), 'out', c.wires.some((w) => w.from === p.id));
       if (st && p.id in st.values && p.type !== 'const') {
@@ -102,11 +103,12 @@
     }
     svg.innerHTML = `${s}<path class="wire" id="temp" pointer-events="none"/>`;
     const p = sel && sel.part && part(sel.part);
-    $('#val-box').hidden = !(p && PARTS[p.type].v !== undefined);
+    // 値の欄が出るとボタンの段がふえて紙がずれることがあるので、指やマウスを離すまで待つ
+    if (!drag) $('#val-box').hidden = !(p && PARTS[p.type].v !== undefined);
     if (p && document.activeElement !== $('#val')) $('#val').value = p.v;
     if (p) $('#val-name').textContent = { const: '値', reg: '初めの値', cnt: 'いくつで0にもどる' }[p.type] || '';
     $('#undo').disabled = !undo.length;
-    $('#del').disabled = !sel || (p && PARTS[p.type].fixed);
+    $('#del').disabled = !sel || sel.pin || (p && PARTS[p.type].fixed);
     scope();
   }
 
@@ -194,6 +196,7 @@
     // a, b: { id, pin }
     if ((a.pin === 'out') === (b.pin === 'out')) return;
     const [o, i] = a.pin === 'out' ? [a, b] : [b, a];
+    if (c.wires.some((w) => w.from === o.id && w.to[0] === i.id && w.to[1] === i.pin)) { choose(null); return; } // もうつながっている
     commit();
     c.wires = c.wires.filter((w) => !(w.to[0] === i.id && w.to[1] === i.pin));
     c.wires.push({ from: o.id, to: [i.id, i.pin] });
@@ -202,7 +205,7 @@
     changed();
   }
   function remove() {
-    if (!sel || (sel.part && PARTS[part(sel.part).type].fixed)) return;
+    if (!sel || sel.pin || (sel.part && PARTS[part(sel.part).type].fixed)) return;
     commit();
     if (sel.part) {
       c.parts = c.parts.filter((p) => p.id !== sel.part);
@@ -214,66 +217,93 @@
   }
   function doUndo() { if (undo.length) { c = JSON.parse(undo.pop()); sel = null; settle(); changed(); } }
   const at = (ev) => { const r = svg.getBoundingClientRect(); return { x: ((ev.clientX - r.left) * W) / r.width, y: ((ev.clientY - r.top) * H) / r.height }; };
-  // 指やマウスにいちばん近い足（26 以内）
-  function nearPin(m, want) {
-    let best = null;
-    for (const p of c.parts) {
-      const d = PARTS[p.type];
-      const list = insOf(p).map((k) => [k, inPos(p, k)]);
-      if (d.out !== null) list.push(['out', outPos(p)]);
-      for (const [k, q] of list) {
-        if ((k === 'out') !== want) continue;
-        const l = Math.hypot(q.x - m.x, q.y - m.y);
-        if (l < 26 && (!best || l < best.l)) best = { l, id: p.id, pin: k };
-      }
-    }
-    return best;
+  const PICK = '押した足とつなぐ相手の足か、部品を押してください。';
+  // 選ぶものを変える。足を選んだときは、次に押す相手を待つ
+  function choose(next) {
+    if (next && next.pin) halt(); // 動かしている間は、クロックごとに選択が消えてしまう
+    sel = next;
+    const now = $('#status').textContent;
+    if (next && next.pin && !now) status(PICK);
+    else if (!(next && next.pin) && now === PICK) status('');
+    render();
+  }
+  const pinsOf = (p) => [...insOf(p).map((k) => ({ id: p.id, pin: k, ...inPos(p, k) })), ...(PARTS[p.type].out === null ? [] : [{ id: p.id, pin: 'out', ...outPos(p) }])];
+  const near = (list, m, max) => list.map((q) => ({ q, l: Math.hypot(q.x - m.x, q.y - m.y) })).filter((o) => o.l < max).sort((a, b) => a.l - b.l).map((o) => o.q)[0];
+  const spotOf = (a) => pinsOf(part(a.id)).find((q) => q.pin === a.pin);
+  const inside = (p, m) => m.x >= X(p) && m.x <= X(p) + geo(p).w && m.y >= Y(p) && m.y <= Y(p) + geo(p).h;
+  // 足 a とつなぐ相手。足のすぐ近くならその足、部品の上なら空いている足のうち近いもの、それ以外は 26 以内の足
+  function partner(a, m) {
+    const all = c.parts.flatMap(pinsOf).filter((q) => (q.pin === 'out') !== (a.pin === 'out'));
+    const on = near(all, m, 16);
+    if (on) return on;
+    const p = [...c.parts].reverse().find((q) => q.id !== a.id && inside(q, m));
+    if (!p) return near(all, m, 26);
+    return near(all.filter((q) => q.id === p.id && (q.pin === 'out' || !c.wires.some((w) => w.to[0] === q.id && w.to[1] === q.pin))), m, Infinity);
   }
 
   svg.addEventListener('pointerdown', (ev) => {
-    const pin = ev.target.closest('.pin');
+    if (drag) return; // 2本目の指
     const g = ev.target.closest('.part');
     const w = ev.target.closest('.wire-hit');
     const m = at(ev);
     document.activeElement.blur();
-    if (pin) {
-      const { id, pin: k } = pin.dataset;
-      drag = { pin: { id, pin: k }, from: k === 'out' ? outPos(part(id)) : inPos(part(id), k) };
-    } else if (g) {
+    // 足の反応する範囲は重なることがあるので、いちばん近い足をとる
+    const pin = ev.target.closest('.pin') && near(c.parts.flatMap(pinsOf), m, 17);
+    drag = { x: ev.clientX, y: ev.clientY, arm: sel && sel.pin };
+    if (pin) Object.assign(drag, { pin: { id: pin.id, pin: pin.pin }, from: pin });
+    else if (g) {
       const p = part(g.dataset.id);
-      sel = { part: p.id };
-      drag = { part: p, dx: m.x - X(p), dy: m.y - Y(p), before: JSON.stringify(c) };
-      render();
-    } else { sel = w ? { wire: +w.dataset.wire } : null; render(); return; }
+      Object.assign(drag, { part: p, dx: m.x - X(p), dy: m.y - Y(p), before: JSON.stringify(c) });
+      // ここで描き直すと、指が触れた絵が消えて touchstart が届かず、スクロールに取られる。印だけ付けかえる
+      if (!drag.arm) for (const e of svg.querySelectorAll('.part, .wire')) e.classList.toggle('sel', e === g);
+    } else { drag.wire = w ? { wire: +w.dataset.wire } : null; return; } // 余白と線は、離したときに決める（スクロールかもしれない）
     svg.setPointerCapture(ev.pointerId);
     ev.preventDefault();
   });
   svg.addEventListener('pointermove', (ev) => {
     if (!drag) return;
+    // 少しのぶれは、押しただけとみなす
+    if (!drag.far && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < (ev.pointerType === 'mouse' ? 4 : 8)) return;
+    drag.far = true;
     const m = at(ev);
     if (drag.pin) {
       const f = drag.from;
       $('#temp').setAttribute('d', vertical ? `M${f.x} ${f.y}V${Math.round((f.y + m.y) / 2)}H${m.x}V${m.y}` : `M${f.x} ${f.y}H${Math.round((f.x + m.x) / 2)}V${m.y}H${m.x}`);
-    } else {
+      // いま離すとつながる足を大きく見せる
+      const q = partner(drag.pin, m);
+      for (const e of svg.querySelectorAll('.pin')) e.classList.toggle('aim', !!q && e.dataset.id === q.id && e.dataset.pin === q.pin);
+    } else if (drag.part) {
       const [x, y] = [X(drag.part), Y(drag.part)];
       place(drag.part, m.x - drag.dx, m.y - drag.dy);
-      if (X(drag.part) !== x || Y(drag.part) !== y) { drag.moved = true; render(); }
+      if (X(drag.part) !== x || Y(drag.part) !== y) { drag.moved = true; sel = { part: drag.part.id }; render(); }
     }
   });
   svg.addEventListener('pointerup', (ev) => {
     if (!drag) return;
     const d = drag;
     drag = null;
-    if (d.pin) {
-      const q = nearPin(at(ev), d.pin.pin !== 'out');
+    const m = at(ev);
+    if (d.pin && d.far) {
+      const q = partner(d.pin, m);
       if (q) connect(d.pin, q); else render();
-    } else if (d.moved) { undo.push(d.before); save.circuits[stage.id] = c; persist(); render(); }
+    } else if (d.pin) {
+      const same = d.arm && d.arm.id === d.pin.id && d.arm.pin === d.pin.pin;
+      if (d.arm && (d.arm.pin === 'out') !== (d.pin.pin === 'out')) connect(d.arm, d.pin);
+      else choose(same ? null : { pin: d.pin }); // 同じ足をもう一度押したらやめる
+    } else if (d.moved) moved(d);
+    else if (d.part && d.far) choose({ part: d.part.id });
+    else if (!d.far) {
+      const q = d.arm && partner(d.arm, m);
+      if (q) connect(d.arm, q); else choose(d.part ? { part: d.part.id } : d.wire);
+    }
   });
-  svg.addEventListener('pointercancel', () => { drag = null; render(); });
+  const moved = (d) => { undo.push(d.before); save.circuits[stage.id] = c; persist(); render(); };
+  svg.addEventListener('pointercancel', () => { const d = drag; drag = null; if (d && d.moved) moved(d); else render(); });
   // SVG の中の部品には CSS の touch-action が効かず、指で引くと紙のスクロールに取られる。足と部品の上だけスクロールを止める
   svg.addEventListener('touchstart', (ev) => { if (ev.target.closest('.pin, .part')) ev.preventDefault(); }, { passive: false });
   document.addEventListener('keydown', (ev) => {
     if (ev.target.closest('input') || $('#list').open) return;
+    if (ev.key === 'Escape' && sel && sel.pin) choose(null);
     if (ev.key === 'Delete' || ev.key === 'Backspace') { remove(); ev.preventDefault(); }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { doUndo(); ev.preventDefault(); }
   });

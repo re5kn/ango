@@ -58,6 +58,8 @@ body.vertical .bar { position: sticky; top: 0; z-index: 2; background: var(--pap
 .pin .end { fill: var(--paper); stroke: var(--wire); stroke-width: 2; }
 .pin.on .end { fill: var(--wire); r: 2.5px; }
 .pin:hover .end { r: 7px; }
+.pin.can .end { r: 7px; fill: #ffe2b8; stroke: var(--hot); }
+.pin.sel .end, .pin.aim .end { r: 8px; fill: var(--hot); stroke: var(--hot); }
 .wire { fill: none; stroke: var(--wire); stroke-width: 2.2; }
 .wire.live { stroke: var(--hot); stroke-width: 3; stroke-dasharray: 9 6; animation: flow .5s linear infinite; }
 .wire.sel { stroke: var(--hot); stroke-width: 5; }
