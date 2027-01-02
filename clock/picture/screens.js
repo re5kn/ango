@@ -3,6 +3,8 @@
   const APP = window.CLOCK_APP;
   const SOUND = window.CLOCK_SOUND;
   const STAGES = window.CLOCK_STAGES;
+  const CHAPTERS = window.CLOCK_CHAPTERS;
+  const KIND = { new: '練習', mix: '応用' };
   const { paths } = window.CLOCK_PICTURE;
   const $ = (s) => document.querySelector(s);
   const NAMES = ['home', 'select', 'options', 'play'];
@@ -46,13 +48,15 @@
   // ───── ステージセレクト ─────
   // まだ刷っていない切手は色をうすくする。目標の部品数で刷れたら★
   function album() {
-    $('#album').innerHTML = STAGES.map((s, i) => {
+    const card = (s) => {
+      const i = STAGES.indexOf(s);
       const b = APP.best(s);
       const star = b <= s.goal;
       const state = b === undefined ? 'まだ' : star ? `★ ${b}個` : `${b}個`;
       const say = b === undefined ? 'まだ刷っていない' : `印刷ずみ 部品${b}個${star ? ' 目標達成' : ` 目標${s.goal}個`}`;
-      return `<button data-i="${i}" class="${b === undefined ? 'todo' : 'done'}" aria-label="${i + 1}. ${s.title}、${say}">${stamp(s.w, s.inbox.length / s.w, paths(s, s.solve(s.inbox)))}<b><i>${i + 1}</i>${s.title}</b><span>${state}</span></button>`;
-    }).join('');
+      return `<button data-i="${i}" class="${b === undefined ? 'todo' : 'done'}" aria-label="${i + 1}. ${s.title}、${KIND[s.kind]}、${say}">${stamp(s.w, s.inbox.length / s.w, paths(s, s.solve(s.inbox)))}<b><i>${i + 1}</i>${s.title}</b><span><em>${KIND[s.kind]}</em>${state}</span></button>`;
+    };
+    $('#album').innerHTML = CHAPTERS.map((ch) => `<h2>${ch.name}</h2><div class="album">${ch.stages.map(card).join('')}</div>`).join('');
     $('#stars').textContent = `★ ${STAGES.filter((s) => APP.best(s) <= s.goal).length} / ${STAGES.length}`;
   }
   $('#album').addEventListener('click', (ev) => {
