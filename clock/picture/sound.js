@@ -35,7 +35,7 @@
   function open() {
     ctx = new (root.AudioContext || root.webkitAudioContext)();
     out = ctx.createGain();
-    out.gain.value = 0.58;
+    out.gain.value = level();
     out.connect(ctx.createDynamicsCompressor()).connect(ctx.destination); // 音が重なっても割れないようにする
     hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = hiss.getChannelData(0);
@@ -89,8 +89,11 @@
   };
 
   const KEY = 'himitsu-stamp-sound';
+  const VOL = { low: 0.2, mid: 0.58, high: 1 };
   let on = true;
-  try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) { /* 保存できない環境 */ }
+  let vol = 'mid';
+  const level = () => VOL[vol];
+  try { on = localStorage.getItem(KEY) !== 'off'; vol = localStorage.getItem(`${KEY}-volume`) || vol; if (!VOL[vol]) vol = 'mid'; } catch (e) { /* 保存できない環境 */ }
   // 音が出せない環境でも、ゲームは止めない
   async function play(name, x) {
     if (!on) return;
@@ -106,13 +109,15 @@
   }
   const button = document.querySelector('#sound');
   const show = () => { button.textContent = on ? '音 オン' : '音 オフ'; };
-  button.addEventListener('click', () => {
-    on = !on;
-    try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) { /* 保存できない環境 */ }
+  function set(x) {
+    ({ on, vol } = { on, vol, ...x });
+    try { localStorage.setItem(KEY, on ? 'on' : 'off'); localStorage.setItem(`${KEY}-volume`, vol); } catch (e) { /* 保存できない環境 */ }
     show();
     if (ctx && !on) ctx.suspend(); // 鳴っている音も止める
+    if (out) out.gain.value = level();
     play('wire');
-  });
+  }
+  button.addEventListener('click', () => set({ on: !on }));
   show();
-  root.CLOCK_SOUND = { play, printed: (...a) => cues(...a).forEach((c) => play(c.name, c)) };
+  root.CLOCK_SOUND = { play, set, get: () => ({ on, vol }), printed: (...a) => cues(...a).forEach((c) => play(c.name, c)) };
 })(typeof window !== 'undefined' ? window : globalThis);

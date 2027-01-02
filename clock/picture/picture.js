@@ -2,13 +2,15 @@
 (function () {
   const cell = (i, w) => `M${i % w} ${Math.floor(i / w)}h1.02v1.02h-1.02z`;
   // values: マスごとの色の番号。まだ塗っていないマスは入れない
-  function stamp(stage, name, values, extra = '') {
-    const { w, pal } = stage;
-    const h = stage.inbox.length / w;
+  function paths({ w, pal }, values) {
     const by = {};
     values.forEach((v, i) => { const k = pal[v] || '#777'; by[k] = (by[k] || '') + cell(i, w); });
-    const paths = Object.entries(by).map(([color, d]) => `<path style="--c:${color}" d="${d}"/>`).join('');
-    return `<figure class="stamp"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${name}"><rect class="blank" width="${w}" height="${h}"/>${paths}${extra}</svg><figcaption>${name}</figcaption></figure>`;
+    return Object.entries(by).map(([color, d]) => `<path style="--c:${color}" d="${d}"/>`).join('');
+  }
+  function stamp(stage, name, values, extra = '') {
+    const { w } = stage;
+    const h = stage.inbox.length / w;
+    return `<figure class="stamp"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${name}"><rect class="blank" width="${w}" height="${h}"/>${paths(stage, values)}${extra}</svg><figcaption>${name}</figcaption></figure>`;
   }
   function html(stage, st) {
     const { w } = stage;
@@ -25,5 +27,5 @@
       + (stage.noIn ? '' : stamp(stage, '届いた絵（IN）', stage.inbox))
       + stamp(stage, 'あなたの切手', log.map((l) => l.out), extra);
   }
-  window.CLOCK_PICTURE = { html };
+  window.CLOCK_PICTURE = { html, paths };
 })();

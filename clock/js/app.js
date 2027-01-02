@@ -306,7 +306,7 @@
   // SVG の中の部品には CSS の touch-action が効かず、指で引くと紙のスクロールに取られる。足と部品の上だけスクロールを止める
   svg.addEventListener('touchstart', (ev) => { if (ev.target.closest('.pin, .part')) ev.preventDefault(); }, { passive: false });
   document.addEventListener('keydown', (ev) => {
-    if (ev.target.closest('input') || $('#list').open) return;
+    if (ev.target.closest('input') || ($('#list') ? $('#list').open : $('#play').hidden)) return;
     if (ev.key === 'Escape' && sel && sel.pin) choose(null);
     if (ev.key === 'Delete' || ev.key === 'Backspace') { remove(); ev.preventDefault(); }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { doUndo(); ev.preventDefault(); }
@@ -357,14 +357,14 @@
     if (stage.w && !vertical) $('#win').scrollIntoView({ block: 'nearest' });
     nav();
   }
-  $('#next').addEventListener('click', () => { if (idx + 1 < STAGES.length) open(idx + 1); else $('#list').showModal(); });
+  $('#next').addEventListener('click', () => { if (idx + 1 < STAGES.length) open(idx + 1); else showList(); });
   // 縦向きでは、回路図まで送ってあると絵が見えない
   const showPicture = () => { if (vertical && stage.w) $('#scope').scrollIntoView({ block: 'center' }); };
   $('#run').addEventListener('click', () => {
     if (timer) { halt(); return; }
     showPicture();
     // 絵は、1行目だけゆっくり見せて、あとは早送りする
-    if (tick()) { timer = stage.w ? setInterval(() => tick(run && run.st.t >= stage.w ? 4 : 1), 80) : setInterval(() => tick(), 700); $('#run').textContent = '⏸ 一時停止'; }
+    if (tick()) { timer = stage.w ? setInterval(() => tick(run && run.st.t >= stage.w ? 4 : 1), save.speed || 80) : setInterval(() => tick(), 700); $('#run').textContent = '⏸ 一時停止'; }
   });
   $('#clock').addEventListener('click', () => { halt(); tick(); });
   if ($('#line')) $('#line').addEventListener('click', () => { halt(); showPicture(); tick(stage.w - (run && run.st.status === 'run' ? run.st.t % stage.w : 0)); });
@@ -374,16 +374,20 @@
     $('#count').textContent = `★ ${STAGES.filter((s) => save.best[s.id] <= s.goal).length} / ${STAGES.length}`;
     $('#prev').disabled = idx === 0;
     $('#fwd').disabled = idx === STAGES.length - 1;
-    $('#cards').innerHTML = CHAPTERS.map((ch) => `<h3>${ch.name}</h3><div class="cards">${ch.stages.map((s) => {
+    if ($('#cards')) $('#cards').innerHTML = CHAPTERS.map((ch) => `<h3>${ch.name}</h3><div class="cards">${ch.stages.map((s) => {
       const i = STAGES.indexOf(s);
       const b = save.best[s.id];
       return `<button data-i="${i}"${i === idx ? ' class="on"' : ''}><b>${i + 1}. ${s.title}</b><span>${b === undefined ? `目標 ${s.goal}個` : b <= s.goal ? `★ 部品 ${b}個` : `クリア 部品 ${b}個（目標 ${s.goal}）`}</span></button>`;
     }).join('')}</div>`).join('');
   }
-  $('#cards').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) { $('#list').close(); open(+b.dataset.i); } });
-  $('#open-list').addEventListener('click', () => $('#list').showModal());
-  $('#close-list').addEventListener('click', () => $('#list').close());
-  $('#list').addEventListener('click', (ev) => { if (ev.target === $('#list')) $('#list').close(); });
+  // ステージ一覧は、暗号の版ではダイアログ、切手づくりでは別の画面（../picture/screens.js）
+  const showList = () => { if ($('#list')) $('#list').showModal(); else window.CLOCK_SCREENS.show('select'); };
+  $('#open-list').addEventListener('click', showList);
+  if ($('#list')) {
+    $('#cards').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) { $('#list').close(); open(+b.dataset.i); } });
+    $('#close-list').addEventListener('click', () => $('#list').close());
+    $('#list').addEventListener('click', (ev) => { if (ev.target === $('#list')) $('#list').close(); });
+  }
   $('#prev').addEventListener('click', () => open(idx - 1));
   $('#fwd').addEventListener('click', () => open(idx + 1));
   function open(i) {
@@ -429,4 +433,14 @@
   vertical = wantV();
   $('#parts').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) addPart(b.dataset.type); });
   open(Math.max(0, STAGES.findIndex((s) => s.id === save.last)));
+
+  // ほかの画面から使う入り口。dir は '' なら自動、speed は1回進むまでのミリ秒
+  window.CLOCK_APP = {
+    open,
+    halt,
+    best: (s) => save.best[s.id],
+    get: () => ({ dir: save.dir || '', speed: save.speed || 80 }),
+    set(x) { Object.assign(save, x); persist(); turn(); },
+    erase() { save.circuits = {}; save.best = {}; open(0); },
+  };
 })();
