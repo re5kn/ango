@@ -75,6 +75,7 @@ Scratch 風のブロックで遊べる別バージョンが `scratch/` にあり
 
 - `clock/picture/stages.js` … ステージ定義（`w` は横のマス数、`pal` は色）
 - `clock/picture/picture.js` … お手本と自分の絵の表示
+- `clock/picture/screens.js`, `screens.css` … タイトル・ステージセレクト・オプションの画面と、画面の行き来
 - `clock/picture/sound.js` … 効果音（Web Audio で作る。音声ファイルはない）
 - `clock/tests/sound.js` … どのマスでどの音を鳴らすかの確認（`node clock/tests/sound.js`）
 - `clock/tests/picture.js` … 模範解答の確認（`node clock/tests/picture.js`）

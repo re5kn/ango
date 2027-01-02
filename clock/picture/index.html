@@ -4,19 +4,53 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ヒミツ郵便局 切手づくり</title>
-  <meta name="claude:search" content="切手の絵を、電子回路で描くパズルゲーム。クロックが1回鳴るたびに1マスずつ、左上から順に色の番号を送る。カウンタ、レジスタ、くらべる部品を配線して、お手本と同じ絵を刷る。しま模様、三角、市松模様、ふち取り、影、夕焼け、赤い丸の7ステージ。">
+  <meta name="claude:search" content="切手の絵を、電子回路で描くパズルゲーム。クロックが1回鳴るたびに1マスずつ、左上から順に色の番号を送る。カウンタ、レジスタ、くらべる部品を配線して、お手本と同じ絵を刷る。しま模様、三角、市松模様、ふち取り、影、夕焼け、赤い丸の7ステージ。切手の絵のタイトル画面、切手が並ぶステージセレクト、音や印刷の速さを変えるオプションがある。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="picture.css">
+  <link rel="stylesheet" href="screens.css">
 </head>
 <body>
+  <section class="screen" id="home">
+    <div class="hero">
+      <div class="art" id="art"></div>
+      <div class="words">
+        <p>ヒミツ郵便局</p>
+        <h1 tabindex="-1">切手づくり</h1>
+        <p>1マスずつ色を送る回路を組んで、切手を刷ろう。</p>
+        <button id="start">はじめる</button>
+        <a href="../">暗号のクロック回路で遊ぶ</a>
+      </div>
+    </div>
+  </section>
+  <section class="screen" id="select" hidden>
+    <div class="top"><button data-go="home">タイトルへ</button><span id="stars"></span></div>
+    <h1 tabindex="-1">ステージセレクト</h1>
+    <div class="album" id="album"></div>
+    <div class="foot"><button data-go="options">オプション</button></div>
+  </section>
+  <section class="screen" id="options" hidden>
+    <div class="top"><button data-go="select">ステージセレクトへ</button></div>
+    <h1 tabindex="-1">オプション</h1>
+    <form id="form">
+      <fieldset><legend>効果音</legend><div class="seg"><label><input type="radio" name="sound-on" id="sound-on-on" value="on"><span>オン</span></label><label><input type="radio" name="sound-on" id="sound-on-off" value="off"><span>オフ</span></label></div></fieldset>
+      <fieldset><legend>音の大きさ</legend><div class="seg"><label><input type="radio" name="volume" id="volume-low" value="low"><span>小さい</span></label><label><input type="radio" name="volume" id="volume-mid" value="mid"><span>ふつう</span></label><label><input type="radio" name="volume" id="volume-high" value="high"><span>大きい</span></label></div></fieldset>
+      <fieldset><legend>印刷の速さ</legend><div class="seg"><label><input type="radio" name="speed" id="speed-160" value="160"><span>ゆっくり</span></label><label><input type="radio" name="speed" id="speed-80" value="80"><span>ふつう</span></label><label><input type="radio" name="speed" id="speed-40" value="40"><span>はやい</span></label></div></fieldset>
+      <fieldset><legend>回路図の向き</legend><div class="seg"><label><input type="radio" name="direction" id="direction-auto" value="auto"><span>自動</span></label><label><input type="radio" name="direction" id="direction-v" value="v"><span>縦向き</span></label><label><input type="radio" name="direction" id="direction-h" value="h"><span>横向き</span></label></div></fieldset>
+      <fieldset><legend>記録</legend>
+        <button type="button" id="erase">記録を消す</button>
+        <div id="sure" hidden><p>作った回路と★が、全部のステージから消えます。元にはもどせません。</p><button type="button" id="erase-yes">消す</button> <button type="button" id="erase-no">やめる</button></div>
+        <p id="erased" role="status"></p>
+      </fieldset>
+    </form>
+  </section>
+  <div id="play" hidden>
   <header>
     <h1>ヒミツ郵便局 <small>切手づくり</small></h1>
     <nav aria-label="ステージ"><button id="prev" aria-label="前のステージ">◀</button><button id="open-list">ステージ一覧</button><button id="fwd" aria-label="次のステージ">▶</button><span id="count"></span></nav>
     <button id="sound">音 オン</button>
-    <a href="../">暗号のクロック回路で遊ぶ</a>
   </header>
   <section class="task"><h2 id="title"></h2><p id="text"></p><div class="table" id="table"></div></section>
   <main class="pic">
@@ -39,7 +73,7 @@
     </div>
     <div class="sheet" id="sheet"><svg id="svg" viewBox="0 0 960 400" aria-label="回路図"></svg></div>
   </main>
-  <dialog id="list" aria-label="ステージ一覧"><div class="list-in"><button id="close-list">閉じる</button><h2>ステージ一覧</h2><div id="cards"></div></div></dialog>
+  </div>
   <script src="../js/wires.js"></script>
   <script src="../js/vertical.js"></script>
   <script src="../js/engine.js"></script>
@@ -47,5 +81,6 @@
   <script src="picture.js"></script>
   <script src="sound.js"></script>
   <script src="../js/app.js"></script>
+  <script src="screens.js"></script>
 </body>
 </html>
