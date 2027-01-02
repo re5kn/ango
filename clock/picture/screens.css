@@ -26,6 +26,8 @@
 .top button, .foot button, #options fieldset button { height: 44px; padding: 0 16px; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 4px; }
 #stars { font-weight: 700; }
 #select h1, #options h1 { font-size: clamp(28px, 5vw, 38px); margin: 18px 0 20px; }
+#select h2 { margin: 34px 0 16px; font-size: 19px; }
+#select h1 + div h2:first-child { margin-top: 0; }
 .album { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px clamp(8px, 3vw, 30px); }
 .album button { display: flex; flex-direction: column; align-items: center; padding: 0; background: none; border: 0; line-height: 1.35; }
 .album .paper { margin-bottom: 8px; transition: transform .12s; }
@@ -33,6 +35,7 @@
 .album .todo .paper g { opacity: .3; filter: grayscale(1); }
 .album i { display: block; font-style: normal; }
 .album span { font-size: 14px; color: #b9c3dc; }
+.album em { margin-right: 7px; font-style: normal; color: #fff; }
 .album .done span { color: #ffce6a; }
 .foot { margin-top: 30px; padding-top: 20px; border-top: 2px dashed #7986a8; }
 
