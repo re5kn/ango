@@ -58,13 +58,16 @@ body.vertical .bar { position: sticky; top: 0; z-index: 2; background: var(--pap
 .pin .end { fill: var(--paper); stroke: var(--wire); stroke-width: 2; }
 .pin.on .end { fill: var(--wire); r: 2.5px; }
 .pin:hover .end { r: 7px; }
+.pin.can .end { r: 6px; fill: #ffc98a; stroke: var(--hot); transform-box: fill-box; transform-origin: center; animation: pulse .55s ease-in-out infinite alternate; }
+.pin.sel .end, .pin.aim .end { r: 8px; fill: var(--hot); stroke: var(--hot); animation: none; }
+@keyframes pulse { to { transform: scale(1.6); } }
 .wire { fill: none; stroke: var(--wire); stroke-width: 2.2; }
 .wire.live { stroke: var(--hot); stroke-width: 3; stroke-dasharray: 9 6; animation: flow .5s linear infinite; }
 .wire.sel { stroke: var(--hot); stroke-width: 5; }
 .wire-hit { fill: none; stroke: transparent; stroke-width: 16; cursor: pointer; }
 .dot { fill: var(--wire); }
 @keyframes flow { to { stroke-dashoffset: -15; } }
-@media (prefers-reduced-motion: reduce) { .wire.live { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wire.live, .pin.can .end { animation: none; } .pin.can .end { r: 8px; } }
 .read rect { fill: var(--hot); } #svg .read text { fill: #fff; font-size: 13px; }
 #status { min-height: 1.6em; font-weight: 700; margin: 8px 0; }
 #status.bad { color: var(--bad); } #status.ok { color: var(--wire); }
